@@ -76,6 +76,31 @@ class StatementApiTests {
     }
 
     @Test
+    void statementShowsOutgoingsChartPerAccountWithLegend() throws Exception {
+        long alice = createCustomer("Alice", "alice@example.com");
+        String checking = openAccount(alice, "CHECKING");
+        String savings = openAccount(alice, "SAVINGS");
+        deposit(checking, "1000.00", "Salary");
+        deposit(savings, "50.00", "Gift");
+        withdraw(checking, "300.00", "Rent");
+        withdraw(checking, "100.00", "Groceries");
+        withdraw(checking, "100.00", "groceries ");
+        transfer(checking, savings, "200.00", "Savings");
+        withdraw(checking, "300.00", "");
+
+        String text = textOf(mvc.perform(get("/api/customers/{id}/statement", alice))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+
+        assertThat(text).contains("OUTGOINGS \u00B7 " + group(checking),
+                "Rent 300.00 EUR 30%", "Withdrawal 300.00 EUR 30%",
+                "Groceries 200.00 EUR 20%", "Savings 200.00 EUR 20%",
+                "Total money out 1,000.00 EUR 100%");
+        // the savings account only received money, so it gets no chart
+        assertThat(text).doesNotContain("OUTGOINGS \u00B7 " + group(savings));
+    }
+
+    @Test
     void longStatementsBreakOntoMorePagesWithHeadersRepeated() throws Exception {
         long alice = createCustomer("Alice", "alice@example.com");
         String account = openAccount(alice, "CHECKING");

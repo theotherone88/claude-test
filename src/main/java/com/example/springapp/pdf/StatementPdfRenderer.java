@@ -3,6 +3,7 @@ package com.example.springapp.pdf;
 import com.example.springapp.service.CustomerStatement;
 import com.example.springapp.service.CustomerStatement.AccountSection;
 import com.example.springapp.service.CustomerStatement.Line;
+import com.example.springapp.service.CustomerStatement.Slice;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -19,6 +20,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
@@ -28,7 +30,8 @@ import java.util.Locale;
 
 /**
  * Renders a {@link CustomerStatement} as an A4 PDF: a branded header, the customer and period,
- * a summary of all accounts, then one table per account with opening and closing balance.
+ * a summary of all accounts, then one table per account with opening and closing balance,
+ * followed by a pie chart of where that account's money went.
  * Tables continue across pages with their header repeated; every page gets a "Page x of y" footer.
  * <p>
  * Uses the built-in Helvetica fonts, so nothing has to be installed in the container. They only
@@ -60,6 +63,20 @@ public class StatementPdfRenderer {
     private static final Color RULE = new Color(0xDD, 0xE2, 0xEA);
     private static final Color CREDIT = new Color(0x15, 0x80, 0x3D);
     private static final Color DEBIT = new Color(0xB9, 0x1C, 0x1C);
+
+    /** Pie slice colours, assigned in this fixed order, largest slice first; "Other" is always grey. */
+    private static final Color[] SLICE_COLORS = {
+            new Color(0x25, 0x7D, 0xE0), // blue
+            new Color(0xF4, 0x72, 0x30), // orange
+            new Color(0x00, 0xB8, 0x94), // aqua
+            new Color(0xF2, 0xA6, 0x00), // yellow
+            new Color(0xEE, 0x7F, 0xAC), // magenta
+    };
+    private static final Color SLICE_OTHER = new Color(0xA3, 0xAA, 0xB5);
+    /** At most this many slices; the smallest outgoings are folded into "Other". */
+    static final int MAX_SLICES = SLICE_COLORS.length + 1;
+    private static final float PIE_R = 52;
+    private static final float LEGEND_ROW = 16;
 
     private static final PDRectangle PAGE = PDRectangle.A4;
     private static final float MARGIN = 48;
@@ -278,7 +295,108 @@ public class StatementPdfRenderer {
             ensure(ROW_H + 4);
             hline(LEFT, RIGHT, y, INK, 0.8f);
             balanceRow("Closing balance", a.closingBalance(), a.currency(), true);
-            y -= 26;
+            y -= 18;
+
+            outgoingsChart(a);
+            y -= 8;
+        }
+
+        /** Pie chart of the account's money out, with a legend giving each slice's amount and share. */
+        private void outgoingsChart(AccountSection a) throws IOException {
+            List<Slice> slices = a.outgoings(MAX_SLICES);
+            if (slices.isEmpty()) return;
+            BigDecimal total = a.moneyOut();
+
+            float bodyH = Math.max(2 * PIE_R, (slices.size() + 1) * LEGEND_ROW);
+            float blockH = 22 + bodyH + 10;
+            ensure(blockH);
+
+            label(LEFT, y - 8, "OUTGOINGS  \u00B7  " + groupDigits(a.accountNumber()));
+            y -= 22;
+            float top = y;
+
+            // pie: slices clockwise from 12 o'clock, largest first
+            float cx = LEFT + PIE_R + 4;
+            float cy = top - bodyH / 2;
+            double angle = 0;
+            double[] starts = new double[slices.size()];
+            for (int i = 0; i < slices.size(); i++) {
+                double sweep = 2 * Math.PI * slices.get(i).amount().doubleValue() / total.doubleValue();
+                starts[i] = angle;
+                wedge(cx, cy, PIE_R, angle, angle + sweep, sliceColor(slices, i));
+                angle += sweep;
+            }
+            // thin white gaps between slices (none when one slice fills the whole circle)
+            if (slices.size() > 1) {
+                cs.setStrokingColor(Color.WHITE);
+                cs.setLineWidth(1.5f);
+                for (double start : starts) {
+                    cs.moveTo(cx, cy);
+                    cs.lineTo((float) (cx + PIE_R * Math.sin(start)), (float) (cy + PIE_R * Math.cos(start)));
+                }
+                cs.stroke();
+            }
+
+            // legend: swatch | label | amount | share, then the total
+            float lx = cx + PIE_R + 28;
+            float amountRight = RIGHT - 52;
+            float shareRight = RIGHT - CELL_PAD;
+            float labelWidth = amountRight - 90 - (lx + 16);
+            float rowY = top - (bodyH - (slices.size() + 1) * LEGEND_ROW) / 2;
+            for (int i = 0; i < slices.size(); i++) {
+                Slice s = slices.get(i);
+                float base = rowY - 11.5f;
+                rect(lx, base - 1, 9, 9, sliceColor(slices, i));
+                text(regular, 8.5f, INK, lx + 16, base, fit(regular, 8.5f, clean(regular, s.label()), labelWidth));
+                textRight(regular, 8.5f, INK, amountRight, base, money.format(s.amount()) + " " + a.currency());
+                textRight(bold, 8.5f, MUTED, shareRight, base, percent(s.amount(), total));
+                rowY -= LEGEND_ROW;
+            }
+            hline(lx, RIGHT, rowY, RULE, 0.6f);
+            float base = rowY - 11.5f;
+            text(bold, 8.5f, INK, lx + 16, base, "Total money out");
+            textRight(bold, 8.5f, INK, amountRight, base, money.format(total) + " " + a.currency());
+            textRight(bold, 8.5f, MUTED, shareRight, base, "100%");
+
+            y = top - bodyH - 10;
+        }
+
+        private Color sliceColor(List<Slice> slices, int i) {
+            boolean other = i == slices.size() - 1 && slices.size() == MAX_SLICES
+                    && CustomerStatement.OTHER.equals(slices.get(i).label());
+            return other ? SLICE_OTHER : SLICE_COLORS[i % SLICE_COLORS.length];
+        }
+
+        /** Share of the whole, rounded to a whole percent; tiny non-zero shares show as "<1%". */
+        private String percent(BigDecimal part, BigDecimal whole) {
+            BigDecimal p = part.multiply(BigDecimal.valueOf(100)).divide(whole, 0, RoundingMode.HALF_UP);
+            return p.signum() == 0 && part.signum() > 0 ? "<1%" : p + "%";
+        }
+
+        /**
+         * Fills a pie wedge between two angles, measured clockwise from 12 o'clock in radians.
+         * The arc is drawn as cubic Bezier pieces of at most 90 degrees each.
+         */
+        private void wedge(float cx, float cy, float r, double from, double to, Color color) throws IOException {
+            cs.setNonStrokingColor(color);
+            cs.moveTo(cx, cy);
+            cs.lineTo((float) (cx + r * Math.sin(from)), (float) (cy + r * Math.cos(from)));
+            int pieces = Math.max(1, (int) Math.ceil((to - from) / (Math.PI / 2) - 1e-9));
+            double step = (to - from) / pieces;
+            double k = 4.0 / 3.0 * Math.tan(step / 4) * r;
+            for (int p = 0; p < pieces; p++) {
+                double a0 = from + p * step;
+                double a1 = a0 + step;
+                // the clockwise tangent at angle t is (cos t, -sin t)
+                cs.curveTo((float) (cx + r * Math.sin(a0) + k * Math.cos(a0)),
+                        (float) (cy + r * Math.cos(a0) - k * Math.sin(a0)),
+                        (float) (cx + r * Math.sin(a1) - k * Math.cos(a1)),
+                        (float) (cy + r * Math.cos(a1) + k * Math.sin(a1)),
+                        (float) (cx + r * Math.sin(a1)),
+                        (float) (cy + r * Math.cos(a1)));
+            }
+            cs.closePath();
+            cs.fill();
         }
 
         private void accountHeading(AccountSection a, boolean continued) throws IOException {
