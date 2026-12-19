@@ -1,6 +1,10 @@
 spring:
   application:
     name: spring-app
+  servlet:
+    multipart:
+      max-file-size: 10MB      # largest document a customer may upload
+      max-request-size: 11MB   # the file plus its details
   data:
     web:
       pageable:

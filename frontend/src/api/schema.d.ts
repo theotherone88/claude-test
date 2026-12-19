@@ -44,7 +44,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/customers/{id}": {
+    "/api/documents/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -55,6 +55,22 @@ export interface paths {
         put: operations["update"];
         post?: never;
         delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put: operations["update_1"];
+        post?: never;
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -86,6 +102,27 @@ export interface paths {
         get: operations["list"];
         put?: never;
         post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        /**
+         * Upload a document
+         * @description multipart/form-data with the file and its details. PDF, PNG, JPEG or WebP, up to 10 MB; the type
+         *     is recognised from the file's content. The title defaults to the file name.
+         */
+        post: operations["upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -254,6 +291,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The file itself
+         * @description Shown in the browser, or saved with download=true.
+         */
+        get: operations["content"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/customers": {
         parameters: {
             query?: never;
@@ -261,7 +318,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -299,7 +356,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete: operations["close"];
@@ -354,7 +411,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -388,6 +445,32 @@ export interface components {
             city: string | null;
             country: string | null;
             occupation: string | null;
+        };
+        DocumentMetadataRequest: {
+            title: string;
+            description?: string;
+            /** @enum {string} */
+            category: "IDENTITY" | "INCOME" | "TAX" | "CONTRACT" | "STATEMENT" | "OTHER";
+            /** Format: date */
+            documentDate?: string;
+        };
+        DocumentResponse: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            category: "IDENTITY" | "INCOME" | "TAX" | "CONTRACT" | "STATEMENT" | "OTHER";
+            /** Format: date */
+            documentDate: string | null;
+            filename: string;
+            contentType: string;
+            /** Format: int64 */
+            size: number;
+            /** Format: date-time */
+            uploadedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         CustomerRequest: {
             firstName: string;
@@ -487,6 +570,7 @@ export interface components {
             customer: components["schemas"]["Person"];
             accounts: components["schemas"]["ExportedAccount"][];
             payees: components["schemas"]["ExportedPayee"][];
+            documents: components["schemas"]["ExportedDocument"][];
         };
         ExportedAccount: {
             accountNumber: string;
@@ -499,6 +583,22 @@ export interface components {
             /** Format: date-time */
             openedAt: string;
             transactions: components["schemas"]["ExportedTransaction"][];
+        };
+        ExportedDocument: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            category: "IDENTITY" | "INCOME" | "TAX" | "CONTRACT" | "STATEMENT" | "OTHER";
+            /** Format: date */
+            documentDate: string;
+            filename: string;
+            contentType: string;
+            /** Format: int64 */
+            size: number;
+            /** Format: date-time */
+            uploadedAt: string;
         };
         ExportedPayee: {
             nickname: string;
@@ -653,12 +753,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CustomerResponse"];
+                    "application/json": components["schemas"]["DocumentResponse"];
                 };
             };
         };
     };
     update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentMetadataRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -684,7 +852,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -768,6 +936,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PayeeResponse"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResponse"][];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: {
+                title?: string;
+                description?: string;
+                category?: "IDENTITY" | "INCOME" | "TAX" | "CONTRACT" | "STATEMENT" | "OTHER";
+                documentDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResponse"];
                 };
             };
         };
@@ -1020,7 +1240,32 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    content: {
+        parameters: {
+            query?: {
+                /** @description Save the file instead of showing it */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    list_2: {
         parameters: {
             query?: {
                 /** @description Zero-based page index (0..N) */
@@ -1094,7 +1339,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1204,7 +1449,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;

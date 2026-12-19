@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { useMe } from '../auth'
 import { BANK_NAME, Brand } from '../brand'
 import { DownloadMyData } from '../DownloadMyData'
-import { TopBar } from '../TopBar'
+import { AppLayout } from '../AppLayout'
 
 /**
  * Who to contact about data protection. Still to be filled in: GDPR Art. 13 requires the name and
@@ -22,9 +22,7 @@ const UPDATED = 'December 2026'
 export default function Privacy() {
   const me = useMe()
 
-  return (
-    <>
-      {me.data ? <TopBar me={me.data} /> : <PublicHeader />}
+  const content = (
       <Container size="sm" py="xl">
         <Title order={1} size="h2">Privacy policy</Title>
         <Text c="dimmed" size="sm" mt={4} mb="xl">Last updated {UPDATED}</Text>
@@ -46,6 +44,10 @@ export default function Privacy() {
               <List.Item><b>Your address and occupation</b>, if you choose to add them on your profile.</List.Item>
               <List.Item><b>Your accounts and every transaction</b> on them: amounts, balances, dates, references and, for transfers, the other account.</List.Item>
               <List.Item><b>Your saved payees</b>: the nicknames you chose and their account numbers.</List.Item>
+              <List.Item>
+                <b>Documents you upload</b>, such as payslips or contracts, with the title, description, category and
+                date you give them. Only you can see them; you can delete them at any time.
+              </List.Item>
             </List>
           </Section>
 
@@ -128,7 +130,8 @@ export default function Privacy() {
           <Section title="Download your data">
             <Text>
               Get everything we store about you in one file: your profile, all your accounts with their full
-              history, and your saved payees. The file is in JSON, a format other services can read. It never
+              history, your saved payees and the details of your uploaded documents (the documents themselves
+              you can download from the Documents page). The file is in JSON, a format other services can read. It never
               contains your password.
             </Text>
             {me.data
@@ -137,8 +140,12 @@ export default function Privacy() {
           </Section>
         </Stack>
       </Container>
-    </>
   )
+
+  // logged in: the usual top bar and sidebar; otherwise a plain header with a way to log in
+  return me.data
+    ? <AppLayout me={me.data}>{content}</AppLayout>
+    : <><PublicHeader />{content}</>
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

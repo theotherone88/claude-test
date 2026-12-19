@@ -19,3 +19,22 @@ body { margin: 0; }
   color: var(--mantine-primary-color-filled);
   background-color: var(--mantine-primary-color-light);
 }
+
+/* sidebar collapse button */
+.sidebar-toggle { color: var(--mantine-color-dimmed); }
+.sidebar-toggle:hover, .sidebar-toggle:focus-visible {
+  color: var(--mantine-color-text);
+  background-color: var(--mantine-color-default-hover);
+}
+
+/* document upload: a dashed area to click or drop a file on */
+.drop-zone {
+  display: grid; place-items: center; gap: 2px; text-align: center;
+  padding: var(--mantine-spacing-lg); border-radius: var(--mantine-radius-md);
+  border: 1px dashed var(--mantine-color-default-border); cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.drop-zone:hover, .drop-zone:focus-visible, .drop-zone[data-active] {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}

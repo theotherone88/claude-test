@@ -2,7 +2,6 @@ import { Alert, Button, Container, Fieldset, Group, Paper, SimpleGrid, Stack, Te
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { api, ApiError, type Customer } from '../api/client'
-import { TopBar } from '../TopBar'
 import { LoginDetails } from './LoginDetails'
 
 type Fields = {
@@ -69,7 +68,6 @@ export default function Profile({ me }: { me: Customer }) {
 
   return (
     <>
-      <TopBar me={me} />
       <Container size="sm" py="xl">
         <Title order={1} size="h2" mb="lg">Your profile</Title>
         <Paper withBorder radius="lg" p="xl">

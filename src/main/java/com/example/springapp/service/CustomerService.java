@@ -22,11 +22,14 @@ public class CustomerService {
 
     private final CustomerRepository customers;
     private final PayeeRepository payees;
+    private final DocumentService documents;
     private final PasswordEncoder passwordEncoder;
 
-    public CustomerService(CustomerRepository customers, PayeeRepository payees, PasswordEncoder passwordEncoder) {
+    public CustomerService(CustomerRepository customers, PayeeRepository payees, DocumentService documents,
+                           PasswordEncoder passwordEncoder) {
         this.customers = customers;
         this.payees = payees;
+        this.documents = documents;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -115,7 +118,8 @@ public class CustomerService {
             throw new ConflictException(
                     "Customer " + id + " has accounts; close them instead of deleting the customer");
         }
-        payees.deleteAllForCustomer(id); // their saved payees go with them
+        payees.deleteAllForCustomer(id); // their saved payees and documents go with them
+        documents.deleteAll(id);
         customers.delete(customer);
     }
 

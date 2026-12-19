@@ -7,6 +7,7 @@ import com.example.springapp.model.Customer;
 import com.example.springapp.model.Transaction;
 import com.example.springapp.repository.AccountRepository;
 import com.example.springapp.repository.CustomerRepository;
+import com.example.springapp.repository.DocumentRepository;
 import com.example.springapp.repository.PayeeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +23,11 @@ public class DataExportService {
     private final CustomerRepository customers;
     private final AccountRepository accounts;
     private final PayeeRepository payees;
+    private final DocumentRepository documents;
 
-    public DataExportService(CustomerRepository customers, AccountRepository accounts, PayeeRepository payees) {
+    public DataExportService(CustomerRepository customers, AccountRepository accounts, PayeeRepository payees,
+                             DocumentRepository documents) {
+        this.documents = documents;
         this.customers = customers;
         this.accounts = accounts;
         this.payees = payees;
@@ -40,7 +44,11 @@ public class DataExportService {
         var savedPayees = payees.findAllForCustomer(customerId).stream()
                 .map(p -> new DataExport.ExportedPayee(p.getNickname(), p.getAccount().getAccountNumber(), p.getCreatedAt()))
                 .toList();
-        return new DataExport(Instant.now(), person, ownAccounts, savedPayees);
+        var ownDocuments = documents.findByOwnerIdOrderByUploadedAtDescIdDesc(customerId).stream()
+                .map(d -> new DataExport.ExportedDocument(d.getId(), d.getTitle(), d.getDescription(), d.getCategory(),
+                        d.getDocumentDate(), d.getFilename(), d.getContentType(), d.getSize(), d.getUploadedAt()))
+                .toList();
+        return new DataExport(Instant.now(), person, ownAccounts, savedPayees, ownDocuments);
     }
 
     private static DataExport.ExportedAccount account(Account a) {

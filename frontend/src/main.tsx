@@ -5,11 +5,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError, setUnauthorizedHandler } from './api/client'
+import { AppLayout } from './AppLayout'
 import { Footer } from './Footer'
 import { RequireAuth } from './RequireAuth'
 import './index.css'
 import { theme } from './theme'
 import Dashboard from './pages/Dashboard'
+import Documents from './pages/Documents'
 import Login from './pages/Login'
 import Payees from './pages/Payees'
 import Privacy from './pages/Privacy'
@@ -42,10 +44,11 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/" element={<RequireAuth>{(me) => <Dashboard me={me} />}</RequireAuth>} />
+          <Route path="/" element={<RequireAuth>{(me) => <AppLayout me={me}><Dashboard me={me} /></AppLayout>}</RequireAuth>} />
           <Route path="/privacy" element={<Privacy />} />
-          <Route path="/payees" element={<RequireAuth>{(me) => <Payees me={me} />}</RequireAuth>} />
-          <Route path="/profile" element={<RequireAuth>{(me) => <Profile me={me} />}</RequireAuth>} />
+          <Route path="/payees" element={<RequireAuth>{(me) => <AppLayout me={me}><Payees /></AppLayout>}</RequireAuth>} />
+          <Route path="/documents" element={<RequireAuth>{(me) => <AppLayout me={me}><Documents /></AppLayout>}</RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth>{(me) => <AppLayout me={me}><Profile me={me} /></AppLayout>}</RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Box>

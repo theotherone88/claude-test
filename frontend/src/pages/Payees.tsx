@@ -1,20 +1,18 @@
 import { ActionIcon, Alert, Badge, Button, Container, Group, Loader, Modal, Paper, Stack, Table, Text, Title, Tooltip } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, type Customer, type Payee } from '../api/client'
+import { api, type Payee } from '../api/client'
 import { AddPayeeModal } from '../AddPayeeModal'
 import { PAYEES_KEY, usePayees } from '../payees'
-import { TopBar } from '../TopBar'
 
 /** The people and accounts the customer pays often: add, see and remove them. */
-export default function Payees({ me }: { me: Customer }) {
+export default function Payees() {
   const payees = usePayees()
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Payee>()
 
   return (
     <>
-      <TopBar me={me} />
       <Container size="md" py="xl">
         <Group justify="space-between" mb="lg">
           <Title order={1} size="h2">Saved payees</Title>

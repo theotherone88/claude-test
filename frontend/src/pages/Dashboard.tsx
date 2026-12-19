@@ -7,7 +7,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Account, type Customer } from '../api/client'
 import { date, money } from '../format'
-import { TopBar } from '../TopBar'
 import { CloseAccount, OpenAccountCard } from './AccountActions'
 import TransferForm from './TransferForm'
 
@@ -24,7 +23,6 @@ export default function Dashboard({ me }: { me: Customer }) {
 
   return (
     <>
-      <TopBar me={me} />
 
       <Container size="md" py="xl">
         <Title order={1} size="h2" mb="lg">Your accounts</Title>
