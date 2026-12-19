@@ -15,7 +15,7 @@ Open http://localhost:5173. Vite proxies `/api` to the backend, so the browser s
 session (`JSESSIONID`) and CSRF (`XSRF-TOKEN`) cookies work without CORS. Point it elsewhere with
 `BACKEND_URL=http://host:port npm run dev`.
 
-With the demo data on, log in as `maria@bank.demo`, `jonas@bank.demo`, `lena@bank.demo` or `admin@bank.demo`
+With the demo data on, log in as `waldi@bank.demo` (Maria Schneider), `jonas@bank.demo`, `lena@bank.demo` or `admin@bank.demo`
 (password: see `DemoDataSeeder`).
 
 ## Run it in Docker
