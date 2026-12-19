@@ -1,7 +1,8 @@
+import { Alert, Anchor, Button, PasswordInput, Text, TextInput } from '@mantine/core'
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useLogin, useMe } from '../auth'
-import { Brand } from '../brand'
+import { AuthCard } from './AuthCard'
 
 export default function Login() {
   const me = useMe()
@@ -21,29 +22,17 @@ export default function Login() {
   }
 
   return (
-    <main className="auth">
-      <form className="card" onSubmit={submit}>
-        <Brand size={40} />
-        <h1>Log in</h1>
-        {registered && <p className="success">Account created. Log in to continue.</p>}
-        <label>
-          Email
-          <input type="email" autoComplete="username" required value={email}
-                 onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label>
-          Password
-          <input type="password" autoComplete="current-password" required value={password}
-                 onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        {login.isError && <p className="error">{login.error.message}</p>}
-        <button type="submit" disabled={login.isPending}>
-          {login.isPending ? 'Logging in…' : 'Log in'}
-        </button>
-        <p className="muted">
-          New here? <Link to="/register">Create an account</Link>
-        </p>
-      </form>
-    </main>
+    <AuthCard title="Log in" onSubmit={submit}>
+      {registered && <Alert color="teal" variant="light">Account created. Log in to continue.</Alert>}
+      <TextInput label="Email" type="email" autoComplete="username" required
+                 value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
+      <PasswordInput label="Password" autoComplete="current-password" required
+                     value={password} onChange={(e) => setPassword(e.currentTarget.value)} />
+      {login.isError && <Alert color="red" variant="light">{login.error.message}</Alert>}
+      <Button type="submit" fullWidth loading={login.isPending}>Log in</Button>
+      <Text size="sm" c="dimmed">
+        New here? <Anchor component={Link} to="/register">Create an account</Anchor>
+      </Text>
+    </AuthCard>
   )
 }

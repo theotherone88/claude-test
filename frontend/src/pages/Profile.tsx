@@ -1,15 +1,21 @@
+import { Alert, Button, Container, Fieldset, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { api, ApiError, type Customer } from '../api/client'
 import { TopBar } from '../TopBar'
 
-type Fields = Pick<Customer, 'firstName' | 'lastName'> & {
+type Fields = {
+  firstName: string
+  lastName: string
   street: string
   postalCode: string
   city: string
   country: string
   occupation: string
 }
+
+/** Section titles in bold, as headings for their group of fields. */
+const LEGEND = { legend: { fontWeight: 600, marginBottom: 'var(--mantine-spacing-xs)' } }
 
 function fieldsOf(me: Customer): Fields {
   return {
@@ -43,21 +49,16 @@ export default function Profile({ me }: { me: Customer }) {
   })
   const errors = save.error instanceof ApiError ? save.error.problem.errors ?? {} : {}
 
-  function set(name: keyof Fields) {
-    return (e: React.ChangeEvent<HTMLInputElement>) => {
-      setForm({ ...form, [name]: e.target.value })
-      if (save.isSuccess) save.reset()
+  /** Props shared by every field: its value, change handler and server-side error. */
+  function bind(name: keyof Fields) {
+    return {
+      value: form[name],
+      error: errors[name],
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        setForm({ ...form, [name]: e.currentTarget.value })
+        if (save.isSuccess) save.reset()
+      },
     }
-  }
-
-  function field(name: keyof Fields, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) {
-    return (
-      <label className={name}>
-        {label}
-        <input value={form[name]} onChange={set(name)} {...props} />
-        {errors[name] && <span className="error">{errors[name]}</span>}
-      </label>
-    )
   }
 
   function submit(e: FormEvent) {
@@ -68,44 +69,54 @@ export default function Profile({ me }: { me: Customer }) {
   return (
     <>
       <TopBar me={me} />
-      <main className="page">
-        <h1>Your profile</h1>
-        <form className="card profile" onSubmit={submit}>
-          <fieldset>
-            <legend>Name</legend>
-            {field('firstName', 'First name', { required: true, maxLength: 100, autoComplete: 'given-name' })}
-            {field('lastName', 'Last name', { required: true, maxLength: 100, autoComplete: 'family-name' })}
-            <p className="muted email">Email (your login): <strong>{me.email}</strong></p>
-          </fieldset>
+      <Container size="sm" py="xl">
+        <Title order={1} size="h2" mb="lg">Your profile</Title>
+        <Paper withBorder radius="lg" p="xl">
+          <form onSubmit={submit}>
+            <Stack gap="lg">
+              <Fieldset legend="Name" variant="unstyled" styles={LEGEND}>
+                <SimpleGrid cols={{ base: 1, xs: 2 }}>
+                  <TextInput label="First name" required maxLength={100} autoComplete="given-name" {...bind('firstName')} />
+                  <TextInput label="Last name" required maxLength={100} autoComplete="family-name" {...bind('lastName')} />
+                </SimpleGrid>
+                <Text size="sm" c="dimmed" mt="sm">
+                  Email (your login): <Text span fw={600} c="var(--mantine-color-text)">{me.email}</Text>
+                </Text>
+              </Fieldset>
 
-          <fieldset>
-            <legend>Address</legend>
-            {field('street', 'Street and number', { maxLength: 200, autoComplete: 'street-address' })}
-            {field('postalCode', 'Postal code', { maxLength: 20, autoComplete: 'postal-code' })}
-            {field('city', 'City', { maxLength: 100, autoComplete: 'address-level2' })}
-            {field('country', 'Country', { maxLength: 100, autoComplete: 'country-name' })}
-          </fieldset>
+              <Fieldset legend="Address" variant="unstyled" styles={LEGEND}>
+                <Stack gap="sm">
+                  <TextInput label="Street and number" maxLength={200} autoComplete="street-address" {...bind('street')} />
+                  <SimpleGrid cols={{ base: 1, xs: 2 }}>
+                    <TextInput label="Postal code" maxLength={20} autoComplete="postal-code" {...bind('postalCode')} />
+                    <TextInput label="City" maxLength={100} autoComplete="address-level2" {...bind('city')} />
+                  </SimpleGrid>
+                  <TextInput label="Country" maxLength={100} autoComplete="country-name" {...bind('country')} />
+                </Stack>
+              </Fieldset>
 
-          <fieldset>
-            <legend>Work</legend>
-            {field('occupation', 'Occupation', { maxLength: 100, autoComplete: 'organization-title' })}
-          </fieldset>
+              <Fieldset legend="Work" variant="unstyled" styles={LEGEND}>
+                <TextInput label="Occupation" maxLength={100} autoComplete="organization-title" {...bind('occupation')} />
+              </Fieldset>
 
-          <div className="actions">
-            <button type="submit" disabled={save.isPending || !changed}>
-              {save.isPending ? 'Saving…' : 'Save changes'}
-            </button>
-            {changed && !save.isPending && (
-              <button type="button" className="link" onClick={() => { setForm(fieldsOf(me)); save.reset() }}>
-                Undo changes
-              </button>
-            )}
-            {save.isSuccess && !changed && <span className="success">Saved.</span>}
-            {/* field errors show next to their field; anything else (e.g. session expired) here */}
-            {save.isError && Object.keys(errors).length === 0 && <span className="error">{save.error.message}</span>}
-          </div>
-        </form>
-      </main>
+              {/* field errors show next to their field; anything else (e.g. session expired) here */}
+              {save.isError && Object.keys(errors).length === 0 && (
+                <Alert color="red" variant="light">{save.error.message}</Alert>
+              )}
+
+              <Group>
+                <Button type="submit" loading={save.isPending} disabled={!changed}>Save changes</Button>
+                {changed && !save.isPending && (
+                  <Button variant="subtle" color="gray" onClick={() => { setForm(fieldsOf(me)); save.reset() }}>
+                    Undo changes
+                  </Button>
+                )}
+                {save.isSuccess && !changed && <Text c="teal" size="sm" fw={500}>Saved.</Text>}
+              </Group>
+            </Stack>
+          </form>
+        </Paper>
+      </Container>
     </>
   )
 }

@@ -11,6 +11,8 @@
     "gen:api": "npx --yes -p typescript@5 -p openapi-typescript@7.13.0 openapi-typescript ${API_DOCS_URL:-http://localhost:8080/v3/api-docs} --properties-required-by-default -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
     "@tanstack/react-query": "^5.108.9",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",

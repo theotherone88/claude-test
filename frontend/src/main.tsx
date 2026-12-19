@@ -1,3 +1,5 @@
+import '@mantine/core/styles.css'
+import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -5,6 +7,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError, setUnauthorizedHandler } from './api/client'
 import { RequireAuth } from './RequireAuth'
 import './index.css'
+import { theme } from './theme'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
@@ -26,6 +29,8 @@ setUnauthorizedHandler(() => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {/* "auto" follows the system light/dark setting, as the CSS did before */}
+    <MantineProvider theme={theme} defaultColorScheme="auto">
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
@@ -37,5 +42,6 @@ createRoot(document.getElementById('root')!).render(
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
+    </MantineProvider>
   </StrictMode>,
 )

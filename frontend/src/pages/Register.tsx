@@ -1,17 +1,11 @@
+import { Alert, Anchor, Button, PasswordInput, SimpleGrid, Text, TextInput } from '@mantine/core'
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
-import { Brand } from '../brand'
+import { AuthCard } from './AuthCard'
 
-const FIELDS = [
-  { name: 'firstName', label: 'First name', type: 'text', autoComplete: 'given-name' },
-  { name: 'lastName', label: 'Last name', type: 'text', autoComplete: 'family-name' },
-  { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
-  { name: 'password', label: 'Password (at least 12 characters)', type: 'password', autoComplete: 'new-password' },
-] as const
-
-type Form = Record<(typeof FIELDS)[number]['name'], string>
+type Form = { firstName: string; lastName: string; email: string; password: string }
 
 export default function Register() {
   const navigate = useNavigate()
@@ -21,7 +15,11 @@ export default function Register() {
     // registering does not log in, so hand over to the login page with the email filled in
     onSuccess: () => navigate('/login', { state: { registered: true, email: form.email } }),
   })
-  const fieldErrors = register.error instanceof ApiError ? register.error.problem.errors ?? {} : {}
+  const errors = register.error instanceof ApiError ? register.error.problem.errors ?? {} : {}
+
+  function set(name: keyof Form) {
+    return (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [name]: e.currentTarget.value })
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -29,31 +27,25 @@ export default function Register() {
   }
 
   return (
-    <main className="auth">
-      <form className="card" onSubmit={submit}>
-        <Brand size={40} />
-        <h1>Create an account</h1>
-        {FIELDS.map((f) => (
-          <label key={f.name}>
-            {f.label}
-            <input type={f.type} autoComplete={f.autoComplete} required
-                   minLength={f.name === 'password' ? 12 : undefined}
-                   maxLength={f.name === 'password' ? 72 : undefined}
-                   value={form[f.name]}
-                   onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
-            {fieldErrors[f.name] && <span className="error">{fieldErrors[f.name]}</span>}
-          </label>
-        ))}
-        {register.isError && Object.keys(fieldErrors).length === 0 && (
-          <p className="error">{register.error.message}</p>
-        )}
-        <button type="submit" disabled={register.isPending}>
-          {register.isPending ? 'Creating…' : 'Create account'}
-        </button>
-        <p className="muted">
-          Already registered? <Link to="/login">Log in</Link>
-        </p>
-      </form>
-    </main>
+    <AuthCard title="Create an account" onSubmit={submit}>
+      <SimpleGrid cols={{ base: 1, xs: 2 }}>
+        <TextInput label="First name" autoComplete="given-name" required maxLength={100}
+                   value={form.firstName} onChange={set('firstName')} error={errors.firstName} />
+        <TextInput label="Last name" autoComplete="family-name" required maxLength={100}
+                   value={form.lastName} onChange={set('lastName')} error={errors.lastName} />
+      </SimpleGrid>
+      <TextInput label="Email" type="email" autoComplete="email" required
+                 value={form.email} onChange={set('email')} error={errors.email} />
+      <PasswordInput label="Password" description="At least 12 characters" autoComplete="new-password"
+                     required minLength={12} maxLength={72}
+                     value={form.password} onChange={set('password')} error={errors.password} />
+      {register.isError && Object.keys(errors).length === 0 && (
+        <Alert color="red" variant="light">{register.error.message}</Alert>
+      )}
+      <Button type="submit" fullWidth loading={register.isPending}>Create account</Button>
+      <Text size="sm" c="dimmed">
+        Already registered? <Anchor component={Link} to="/login">Log in</Anchor>
+      </Text>
+    </AuthCard>
   )
 }

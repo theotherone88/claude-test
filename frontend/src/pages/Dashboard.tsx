@@ -1,8 +1,14 @@
+import {
+  Alert, Anchor, Badge, Button, Checkbox, Container, Group, Loader, Pagination, Paper, SimpleGrid,
+  Stack, Table, Text, TextInput, Title, UnstyledButton,
+} from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api, type Account, type Customer } from '../api/client'
 import { date, money } from '../format'
 import { TopBar } from '../TopBar'
+import { CloseAccount, OpenAccountCard } from './AccountActions'
 import TransferForm from './TransferForm'
 
 const PAGE_SIZE = 10
@@ -20,33 +26,60 @@ export default function Dashboard({ me }: { me: Customer }) {
     <>
       <TopBar me={me} />
 
-      <main className="page">
-        <h1>Your accounts</h1>
-        {accounts.isPending && <p className="muted">Loading accounts…</p>}
-        {accounts.isError && <p className="error">{accounts.error.message}</p>}
-        {accounts.data?.length === 0 && <p className="muted">You have no accounts yet.</p>}
+      <Container size="md" py="xl">
+        <Title order={1} size="h2" mb="lg">Your accounts</Title>
+        {accounts.isPending && <Loader size="sm" />}
+        {accounts.isError && <Alert color="red" variant="light">{accounts.error.message}</Alert>}
+        {accounts.data?.length === 0 && (
+          <Text c="dimmed" mb="md">You have no accounts yet. Open one to get started.</Text>
+        )}
 
-        <div className="accounts">
-          {accounts.data?.map((a) => (
-            <button key={a.accountNumber}
-                    className={'card account' + (a === current ? ' selected' : '')}
-                    onClick={() => setSelected(a.accountNumber)}>
-              <span className="muted">
-                {a.type.toLowerCase()} · {a.accountNumber}
-                {a.status === 'CLOSED' && <span className="badge">closed</span>}
-              </span>
-              <span className="balance">{money(a.balance, a.currency)}</span>
-            </button>
-          ))}
-        </div>
+        {accounts.data && (
+          <SimpleGrid cols={{ base: 1, xs: 2, sm: 3 }}>
+            {accounts.data.map((a) => (
+              <AccountCard key={a.accountNumber} account={a} selected={a === current}
+                           onSelect={() => setSelected(a.accountNumber)} />
+            ))}
+            <OpenAccountCard customerId={me.id} onOpened={(a) => setSelected(a.accountNumber)} />
+          </SimpleGrid>
+        )}
+
+        {current?.status === 'OPEN' && (
+          <CloseAccount key={`close-${current.accountNumber}`} customerId={me.id} account={current} />
+        )}
 
         {current?.status === 'OPEN' && (
           <TransferForm key={`transfer-${current.accountNumber}`} customerId={me.id}
                         accounts={accounts.data!} from={current.accountNumber} />
         )}
         {current && <Transactions key={current.accountNumber} account={current} />}
-      </main>
+      </Container>
     </>
+  )
+}
+
+function AccountCard({ account: a, selected, onSelect }: { account: Account; selected: boolean; onSelect: () => void }) {
+  return (
+    <UnstyledButton onClick={onSelect} aria-pressed={selected}>
+      <Paper withBorder radius="lg" p="md" h="100%"
+             style={{
+               background: 'var(--mantine-color-default)',
+               ...(selected && {
+                 borderColor: 'var(--mantine-primary-color-filled)',
+                 boxShadow: '0 0 0 1px var(--mantine-primary-color-filled)',
+               }),
+             }}>
+        <Group gap="xs" wrap="nowrap">
+          <Text size="sm" c="dimmed" tt="capitalize">{a.type.toLowerCase()}</Text>
+          <Text size="sm" c="dimmed" ff="monospace">{a.accountNumber}</Text>
+          {a.status === 'CLOSED' && <Badge size="xs" variant="outline" color="gray">closed</Badge>}
+        </Group>
+        <Text fz={24} fw={700} mt={4} style={{ fontVariantNumeric: 'tabular-nums' }}
+              c={a.status === 'CLOSED' ? 'dimmed' : undefined}>
+          {money(a.balance, a.currency)}
+        </Text>
+      </Paper>
+    </UnstyledButton>
   )
 }
 
@@ -55,26 +88,21 @@ type Sort = { field: SortField; dir: 'asc' | 'desc' }
 const NEWEST_FIRST: Sort = { field: 'createdAt', dir: 'desc' }
 /** Same limit as the backend's StatementService.MAX_SELECTED. */
 const MAX_SELECTED = 500
-
-/** Waits until {@code value} has stopped changing for {@code ms}, so typing does not send a request per key. */
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms)
-    return () => clearTimeout(t)
-  }, [value, ms])
-  return debounced
-}
+const NUM = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const
 
 function Transactions({ account }: { account: Account }) {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<Sort>(NEWEST_FIRST)
-  const q = useDebounced(search.trim(), 300)
+  // waits until typing stops, so there is not a request per key
+  const [debounced] = useDebouncedValue(search.trim(), 300)
+  const q = debounced
   // the page belongs to one search and order: a new search or order starts again at the first page
   const view = `${q}|${sort.field},${sort.dir}`
   const [paging, setPaging] = useState({ view, page: 0 })
   const page = paging.view === view ? paging.page : 0
   const setPage = (p: number) => setPaging({ view, page: p })
+  // forget the page when the search or order changes, so coming back to an earlier view starts at page 1 too
+  const firstPage = () => setPaging({ view: '', page: 0 })
   // ticked transaction ids; kept across pages, searches and sort orders of this account
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set())
   const txs = useQuery({
@@ -91,18 +119,23 @@ function Transactions({ account }: { account: Account }) {
 
   /** Same column: flip the direction. New column: start with newest / largest / highest first. */
   function sortBy(field: SortField) {
+    firstPage()
     setSort((s) => (s.field === field ? { field, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { field, dir: 'desc' }))
   }
 
-  function sortHeader(field: SortField, label: string) {
+  function sortHeader(field: SortField, label: string, numeric: boolean) {
     const active = sort.field === field
     return (
-      <th className="num" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button type="button" className={'sort' + (active ? ' active' : '')} onClick={() => sortBy(field)}
-                title={`Sort by ${label.toLowerCase()}`}>
-          {label} <span aria-hidden="true">{active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span>
-        </button>
-      </th>
+      <Table.Th style={numeric ? NUM : undefined}
+                aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <UnstyledButton onClick={() => sortBy(field)} title={`Sort by ${label.toLowerCase()}`}
+                        fz="sm" fw={active ? 700 : 500} c={active ? undefined : 'dimmed'}>
+          {label}{' '}
+          <Text span fz={10} opacity={0.7} aria-hidden="true">
+            {active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}
+          </Text>
+        </UnstyledButton>
+      </Table.Th>
     )
   }
 
@@ -125,81 +158,95 @@ function Transactions({ account }: { account: Account }) {
 
   return (
     <section>
-      <h2>Transactions</h2>
-      <div className="tx-tools">
-        <input type="search" placeholder="Search descriptions…" aria-label="Search transactions by description"
-               value={search} onChange={(e) => setSearch(e.target.value)} />
-        {(q || sort !== NEWEST_FIRST) && (
-          <button type="button" className="link" onClick={() => { setSearch(''); setSort(NEWEST_FIRST) }}>
-            Reset
-          </button>
-        )}
-        {selected.size > 0 && (
-          <div className="selection">
-            <span>{selected.size} selected</span>
-            {tooMany
-              ? <span className="error">At most {MAX_SELECTED} per PDF</span>
-              : <a className="button" href={pdfHref} target="_blank" rel="noreferrer">PDF of selected</a>}
-            <button type="button" className="link" onClick={() => setSelected(new Set())}>Clear</button>
-          </div>
-        )}
-      </div>
-      {txs.isPending && <p className="muted">Loading…</p>}
-      {txs.isError && <p className="error">{txs.error.message}</p>}
-      {txs.data && (
-        <>
-          <table>
-            <thead>
-              <tr>
-                <th className="pick">
-                  <input type="checkbox" aria-label="Select all transactions on this page"
-                         disabled={pageIds.length === 0}
-                         checked={pageIds.length > 0 && pageSelected === pageIds.length}
-                         ref={(el) => {
-                           if (el) el.indeterminate = pageSelected > 0 && pageSelected < pageIds.length
-                         }}
-                         onChange={(e) => toggle(pageIds, e.target.checked)} />
-                </th>
-                {sortHeader('createdAt', 'Date')}
-                <th>Description</th>
-                {sortHeader('amount', 'Amount')}
-                {sortHeader('balanceAfter', 'Balance')}
-              </tr>
-            </thead>
-            <tbody>
-              {txs.data.content.length === 0 && (
-                <tr><td colSpan={5} className="muted">
-                  {q ? <>No transactions match “{q}”.</> : 'No transactions yet.'}
-                </td></tr>
-              )}
-              {txs.data.content.map((t) => {
-                const out = t.type === 'WITHDRAWAL' || t.type === 'TRANSFER_OUT'
-                return (
-                  <tr key={t.id} className={selected.has(t.id) ? 'picked' : undefined}>
-                    <td className="pick">
-                      <input type="checkbox" checked={selected.has(t.id)}
-                             aria-label={`Select ${t.description || t.type.toLowerCase()} on ${date(t.createdAt)}`}
-                             onChange={(e) => toggle([t.id], e.target.checked)} />
-                    </td>
-                    <td>{date(t.createdAt)}</td>
-                    <td>{t.description || <span className="muted">{t.type.toLowerCase().replace('_', ' ')}</span>}</td>
-                    <td className={'num ' + (out ? 'out' : 'in')}>
-                      {money(out ? -t.amount : t.amount, account.currency)}
-                    </td>
-                    <td className="num">{money(t.balanceAfter, account.currency)}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {txs.data.totalPages > 1 && (
-            <div className="pager">
-              <button onClick={() => setPage(page - 1)} disabled={page === 0}>Newer</button>
-              <span className="muted">Page {page + 1} of {txs.data.totalPages}</span>
-              <button onClick={() => setPage(page + 1)} disabled={page + 1 >= txs.data.totalPages}>Older</button>
-            </div>
+      <Title order={2} size="h4" mt="xl" mb="sm">Transactions</Title>
+      <Group mb="sm" justify="space-between" wrap="wrap">
+        <Group gap="sm">
+          <TextInput type="search" placeholder="Search descriptions…" aria-label="Search transactions by description"
+                     w={300} value={search} onChange={(e) => { firstPage(); setSearch(e.currentTarget.value) }}
+                     rightSection={txs.isFetching && q ? <Loader size={14} /> : null} />
+          {(search || sort !== NEWEST_FIRST) && (
+            <Button variant="subtle" size="compact-sm" onClick={() => { firstPage(); setSearch(''); setSort(NEWEST_FIRST) }}>
+              Reset
+            </Button>
           )}
-        </>
+        </Group>
+        {selected.size > 0 && (
+          <Group gap="sm">
+            <Text size="sm" fw={500}>{selected.size} selected</Text>
+            {tooMany
+              ? <Text size="sm" c="red">At most {MAX_SELECTED} per PDF</Text>
+              : <Button component="a" href={pdfHref} target="_blank" rel="noreferrer" size="xs">PDF of selected</Button>}
+            <Anchor component="button" type="button" size="sm" onClick={() => setSelected(new Set())}>Clear</Anchor>
+          </Group>
+        )}
+      </Group>
+
+      {txs.isPending && <Loader size="sm" />}
+      {txs.isError && <Alert color="red" variant="light">{txs.error.message}</Alert>}
+      {txs.data && (
+        <Stack gap="md">
+          <Paper withBorder radius="lg" style={{ overflow: 'hidden' }}>
+            <Table.ScrollContainer minWidth={560}>
+              <Table verticalSpacing="sm" highlightOnHover>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th w={40}>
+                      <Checkbox aria-label="Select all transactions on this page" size="xs"
+                                disabled={pageIds.length === 0}
+                                checked={pageIds.length > 0 && pageSelected === pageIds.length}
+                                indeterminate={pageSelected > 0 && pageSelected < pageIds.length}
+                                onChange={(e) => toggle(pageIds, e.currentTarget.checked)} />
+                    </Table.Th>
+                    {sortHeader('createdAt', 'Date', false)}
+                    <Table.Th><Text fz="sm" fw={500} c="dimmed">Description</Text></Table.Th>
+                    {sortHeader('amount', 'Amount', true)}
+                    {sortHeader('balanceAfter', 'Balance', true)}
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {txs.data.content.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={5}>
+                        <Text c="dimmed" size="sm" ta="center" py="md">
+                          {q ? <>No transactions match “{q}”.</> : 'No transactions yet.'}
+                        </Text>
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  {txs.data.content.map((t) => {
+                    const out = t.type === 'WITHDRAWAL' || t.type === 'TRANSFER_OUT'
+                    const picked = selected.has(t.id)
+                    return (
+                      <Table.Tr key={t.id} bg={picked ? 'var(--mantine-primary-color-light)' : undefined}>
+                        <Table.Td>
+                          <Checkbox size="xs" checked={picked}
+                                    aria-label={`Select ${t.description || t.type.toLowerCase()} on ${date(t.createdAt)}`}
+                                    onChange={(e) => toggle([t.id], e.currentTarget.checked)} />
+                        </Table.Td>
+                        <Table.Td style={{ whiteSpace: 'nowrap' }}>{date(t.createdAt)}</Table.Td>
+                        <Table.Td>
+                          {t.description || <Text span c="dimmed" tt="capitalize">{t.type.toLowerCase().replace('_', ' ')}</Text>}
+                        </Table.Td>
+                        <Table.Td style={NUM} c={out ? 'red' : 'teal'} fw={500}>
+                          {money(out ? -t.amount : t.amount, account.currency)}
+                        </Table.Td>
+                        <Table.Td style={NUM}>{money(t.balanceAfter, account.currency)}</Table.Td>
+                      </Table.Tr>
+                    )
+                  })}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
+          {txs.data.totalPages > 1 && (
+            <Group justify="center">
+              <Pagination total={txs.data.totalPages} value={page + 1} onChange={(p) => setPage(p - 1)}
+                          size="sm" getControlProps={(c) => ({
+                            'aria-label': c === 'previous' ? 'Newer' : c === 'next' ? 'Older' : undefined,
+                          })} />
+            </Group>
+          )}
+        </Stack>
       )}
     </section>
   )
