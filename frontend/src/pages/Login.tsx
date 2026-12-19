@@ -4,12 +4,11 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useLogin, useMe } from '../auth'
 import { AuthCard, type Backdrop } from './AuthCard'
 
-/** Free photo under the Unsplash License, stored in public/. */
-const BACKDROP: Backdrop = {
-  src: '/login-background.jpg',
-  credit: 'Elizabeth Dunne',
-  creditUrl: 'https://unsplash.com/photos/two-white-glass-bottles-on-brown-wooden-table-ccV4kUrSYIM',
-}
+/**
+ * Free photo under the Unsplash License, stored in public/: "Two white glass bottles on brown wooden table"
+ * by Elizabeth Dunne, https://unsplash.com/photos/two-white-glass-bottles-on-brown-wooden-table-ccV4kUrSYIM
+ */
+const BACKDROP: Backdrop = { src: '/login-background.jpg' }
 
 export default function Login() {
   const me = useMe()

@@ -1,9 +1,9 @@
-import { Anchor, Box, Center, Paper, Stack, Text, Title } from '@mantine/core'
+import { Center, Paper, Stack, Title } from '@mantine/core'
 import type { FormEvent, ReactNode } from 'react'
 import { Brand } from '../brand'
 
-/** A photo behind the card, with a credit for its photographer. */
-export type Backdrop = { src: string; credit: string; creditUrl: string }
+/** A photo behind the card. */
+export type Backdrop = { src: string }
 
 /** The centred card that the login and sign-up forms sit in, optionally over a full-width photo. */
 export function AuthCard({ title, onSubmit, backdrop, children }: {
@@ -13,7 +13,7 @@ export function AuthCard({ title, onSubmit, backdrop, children }: {
   children: ReactNode
 }) {
   return (
-    <Center p="md" pos="relative"
+    <Center p="md"
             style={{
               flex: 1,
               ...(backdrop && {
@@ -38,12 +38,6 @@ export function AuthCard({ title, onSubmit, backdrop, children }: {
           </Stack>
         </form>
       </Paper>
-      {backdrop && (
-        <Box pos="absolute" bottom={8} right={12}>
-          <Text size="xs" c="rgba(255, 255, 255, 0.75)">
-          </Text>
-        </Box>
-      )}
     </Center>
   )
 }
