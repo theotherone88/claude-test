@@ -18,6 +18,13 @@ session (`JSESSIONID`) and CSRF (`XSRF-TOKEN`) cookies work without CORS. Point 
 With the demo data on, log in as `maria@bank.demo`, `jonas@bank.demo`, `lena@bank.demo` or `admin@bank.demo`
 (password: see `DemoDataSeeder`).
 
+## Run it in Docker
+
+From the repo root, `docker compose up --build` starts the backend and this frontend; open
+http://localhost:3000. The frontend image ([Dockerfile](Dockerfile)) builds the app with Node and serves it
+with nginx, which proxies `/api` to `BACKEND_URL` (default `http://backend:8080`, the Compose service), so
+the browser again sees one origin. The backend publishes no port of its own there.
+
 ## API types
 
 `src/api/schema.d.ts` is generated from the backend's OpenAPI spec. Regenerate it after changing the API,

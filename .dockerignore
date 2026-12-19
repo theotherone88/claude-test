@@ -1,0 +1,6 @@
+# The backend image only needs pom.xml and src/; keep the rest out of its build context
+.git
+.idea
+.claude
+target
+frontend
