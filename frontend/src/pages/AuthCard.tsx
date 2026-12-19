@@ -41,9 +41,6 @@ export function AuthCard({ title, onSubmit, backdrop, children }: {
       {backdrop && (
         <Box pos="absolute" bottom={8} right={12}>
           <Text size="xs" c="rgba(255, 255, 255, 0.75)">
-            Photo: <Anchor href={backdrop.creditUrl} target="_blank" rel="noreferrer" inherit c="inherit" underline="always">
-              {backdrop.credit}
-            </Anchor> on Unsplash
           </Text>
         </Box>
       )}
