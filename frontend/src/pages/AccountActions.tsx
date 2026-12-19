@@ -44,9 +44,10 @@ export function OpenAccountCard({ customerId, onOpened }: {
 
   return (
     <>
-      <UnstyledButton onClick={() => setEditing(true)} h="100%">
-        <Paper h="100%" mih={92} p="md" radius="lg" c="dimmed"
-               style={{ border: '1px dashed var(--mantine-color-default-border)', display: 'grid', placeContent: 'center', textAlign: 'center' }}>
+      <UnstyledButton onClick={() => setEditing(true)} h="100%" className="open-account">
+        {/* colours live in index.css (.open-account) because inline styles cannot react to hover */}
+        <Paper h="100%" mih={92} p="md" radius="lg"
+               style={{ display: 'grid', placeContent: 'center', textAlign: 'center' }}>
           <Text fz={24} lh={1}>+</Text>
           <Text size="sm">Open an account</Text>
         </Paper>

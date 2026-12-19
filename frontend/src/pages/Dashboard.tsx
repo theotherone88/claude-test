@@ -60,7 +60,7 @@ export default function Dashboard({ me }: { me: Customer }) {
 
 function AccountCard({ account: a, selected, onSelect }: { account: Account; selected: boolean; onSelect: () => void }) {
   return (
-    <UnstyledButton onClick={onSelect} aria-pressed={selected}>
+    <UnstyledButton onClick={onSelect} aria-pressed={selected} className="account-card">
       <Paper withBorder radius="lg" p="md" h="100%"
              style={{
                background: 'var(--mantine-color-default)',

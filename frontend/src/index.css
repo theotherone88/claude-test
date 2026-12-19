@@ -3,3 +3,19 @@
 :root[data-mantine-color-scheme='light'] { --mantine-color-body: #f6f7f9; }
 
 body { margin: 0; }
+
+/* Mantine buttons show the default arrow; the account cards are clickable, so show a hand */
+.account-card, .open-account { cursor: pointer; }
+
+/* "Open an account" card: dashed and muted, highlighted in the accent colour on hover or keyboard focus */
+.open-account > .mantine-Paper-root {
+  border: 1px dashed var(--mantine-color-default-border);
+  color: var(--mantine-color-dimmed);
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+.open-account:hover > .mantine-Paper-root,
+.open-account:focus-visible > .mantine-Paper-root {
+  border-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}
