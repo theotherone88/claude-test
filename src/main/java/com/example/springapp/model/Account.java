@@ -1,5 +1,6 @@
 package com.example.springapp.model;
 
+import com.example.springapp.exception.InsufficientFundsException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -78,18 +79,46 @@ public class Account {
     }
 
     public Transaction deposit(BigDecimal amount, String description) {
-        requirePositive(amount);
-        balance = balance.add(amount);
-        return record(TransactionType.DEPOSIT, amount, description);
+        return credit(TransactionType.DEPOSIT, amount, description);
     }
 
     public Transaction withdraw(BigDecimal amount, String description) {
+        return debit(TransactionType.WITHDRAWAL, amount, description);
+    }
+
+    /**
+     * Moves money from this account to {@code target}. Validates everything before
+     * changing either balance, so a rejected transfer leaves both accounts untouched.
+     */
+    public TransferResult transferTo(Account target, BigDecimal amount, String description) {
+        if (target == null) {
+            throw new IllegalArgumentException("Target account is required");
+        }
+        if (this == target || accountNumber.equals(target.accountNumber)) {
+            throw new IllegalArgumentException("Cannot transfer to the same account");
+        }
+        if (!currency.equals(target.currency)) {
+            throw new IllegalArgumentException(
+                    "Currency mismatch: " + currency + " -> " + target.currency);
+        }
+        Transaction out = debit(TransactionType.TRANSFER_OUT, amount, description);
+        Transaction in = target.credit(TransactionType.TRANSFER_IN, amount, description);
+        return new TransferResult(out, in);
+    }
+
+    private Transaction credit(TransactionType type, BigDecimal amount, String description) {
+        requirePositive(amount);
+        balance = balance.add(amount);
+        return record(type, amount, description);
+    }
+
+    private Transaction debit(TransactionType type, BigDecimal amount, String description) {
         requirePositive(amount);
         if (balance.compareTo(amount) < 0) {
-            throw new IllegalStateException("Insufficient funds in account " + accountNumber);
+            throw new InsufficientFundsException(accountNumber);
         }
         balance = balance.subtract(amount);
-        return record(TransactionType.WITHDRAWAL, amount, description);
+        return record(type, amount, description);
     }
 
     private Transaction record(TransactionType type, BigDecimal amount, String description) {
