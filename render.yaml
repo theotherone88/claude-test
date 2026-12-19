@@ -1,0 +1,36 @@
+# Render Blueprint: in the Render dashboard choose New > Blueprint and pick this repository.
+# Both services run on the free plan: they shut down after ~15 minutes without traffic
+# and take up to a minute to start again on the next visit.
+services:
+  # Spring Boot API. It is public because free services cannot receive private-network
+  # traffic, but the browser only talks to the frontend, which proxies /api to it.
+  - type: web
+    name: bankapp-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: PORT                     # Render routes traffic to this port
+        value: "8080"
+      - key: BANKAPP_SECURE_COOKIES   # Render serves HTTPS, so mark the session cookie Secure
+        value: "true"
+      - key: BANKAPP_DEMO_DATA        # H2 is in memory: data resets on every restart, demo data is reloaded
+        value: "true"
+      - key: JAVA_TOOL_OPTIONS        # keep the JVM inside the free plan's 512 MB
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"
+
+  # nginx serving the React build and proxying /api to the backend
+  - type: web
+    name: bankapp-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: BACKEND_URL              # the backend's public URL, e.g. https://bankapp-backend.onrender.com (no trailing slash)
+        sync: false                   # Render asks for it when the Blueprint is created
+      - key: BACKEND_HOST_HEADER      # Render routes by Host, so send the backend's own host name
+        value: "$proxy_host"

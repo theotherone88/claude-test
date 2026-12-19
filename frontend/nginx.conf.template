@@ -6,7 +6,10 @@ server {
     # The API goes to Spring on the same origin, so the session and XSRF-TOKEN cookies work as in development
     location /api/ {
         proxy_pass ${BACKEND_URL};
-        proxy_set_header Host $http_host;
+        # $http_host (the browser's host) by default; $proxy_host when the backend sits behind
+        # a host-routing proxy such as Render's (see render.yaml)
+        proxy_set_header Host ${BACKEND_HOST_HEADER};
+        proxy_ssl_server_name on;   # send SNI when BACKEND_URL is https
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }

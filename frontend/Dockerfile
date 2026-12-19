@@ -20,7 +20,9 @@ COPY --from=build /app/dist /usr/share/nginx/html
 
 # Where the Spring app is reachable from this container
 ENV BACKEND_URL=http://backend:8080
-# Only substitute our own variable, leaving nginx's $uri, $host etc. alone
-ENV NGINX_ENVSUBST_FILTER=^BACKEND_URL$
+# Host header sent to the backend: an nginx variable, inserted literally and evaluated by nginx
+ENV BACKEND_HOST_HEADER=\$http_host
+# Only substitute our own variables, leaving nginx's $uri, $host etc. alone
+ENV NGINX_ENVSUBST_FILTER=^BACKEND_(URL|HOST_HEADER)$
 
 EXPOSE 8080
