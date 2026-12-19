@@ -107,7 +107,7 @@ With demo data on (the default), these users exist, all with the password `pass`
 
 | Email | Role |
 |---|---|
-| `waldi@bank.demo` | customer (Maria Schneider) |
+| `test@email.com` | customer (Maria Schneider) |
 | `jonas@bank.demo` | customer |
 | `lena@bank.demo` | customer |
 | `admin@bank.demo` | admin |

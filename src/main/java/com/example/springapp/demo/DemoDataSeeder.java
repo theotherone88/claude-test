@@ -46,7 +46,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     /** Shared password of every demo login. */
     public static final String PASSWORD = "pass";
-    public static final String WALDI = "waldi@bank.demo";
+    public static final String WALDI = "test@email.com";
     public static final String JONAS = "jonas@bank.demo";
     public static final String LENA = "lena@bank.demo";
     public static final String ADMIN = "admin@bank.demo";
