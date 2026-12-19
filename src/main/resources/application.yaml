@@ -29,6 +29,10 @@ bankapp:
     # demo customers, accounts and 3 months of history on an empty database (logins: see DemoDataSeeder).
     # Turn off (BANKAPP_DEMO_DATA=false) wherever the database is not throw-away.
     enabled: ${BANKAPP_DEMO_DATA:true}
+  transfer:
+    # most a customer may send to other customers per day, per currency (env: BANKAPP_DAILY_TRANSFER_LIMIT).
+    # Moving money between their own accounts does not count. The day starts at midnight in statement.time-zone.
+    daily-limit: ${BANKAPP_DAILY_TRANSFER_LIMIT:5000}
   statement:
     time-zone: UTC   # zone used for dates on PDF statements and for the from/to filter
   admin:            # first admin, created at startup if both are set (env: BANKAPP_ADMIN_EMAIL / BANKAPP_ADMIN_PASSWORD)

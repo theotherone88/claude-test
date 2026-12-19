@@ -106,6 +106,7 @@ public class Customer {
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
     /** Sets address and occupation together; blank values are stored as null (not given). */
     public void setProfile(CustomerProfile profile) {

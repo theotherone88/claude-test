@@ -1,11 +1,13 @@
 package com.example.springapp.service;
 
 import com.example.springapp.exception.ConflictException;
+import com.example.springapp.exception.FieldValidationException;
 import com.example.springapp.exception.CustomerNotFoundException;
 import com.example.springapp.model.Customer;
 import com.example.springapp.model.CustomerProfile;
 import com.example.springapp.model.Role;
 import com.example.springapp.repository.CustomerRepository;
+import com.example.springapp.repository.PayeeRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,10 +21,12 @@ import java.util.Locale;
 public class CustomerService {
 
     private final CustomerRepository customers;
+    private final PayeeRepository payees;
     private final PasswordEncoder passwordEncoder;
 
-    public CustomerService(CustomerRepository customers, PasswordEncoder passwordEncoder) {
+    public CustomerService(CustomerRepository customers, PayeeRepository payees, PasswordEncoder passwordEncoder) {
         this.customers = customers;
+        this.payees = payees;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -67,6 +71,39 @@ public class CustomerService {
         return customer; // saved automatically when the transaction commits
     }
 
+    /** Sets a new password after checking the current one. */
+    @Transactional
+    public void changePassword(Long id, String currentPassword, String newPassword) {
+        Customer customer = getCustomer(id);
+        requirePassword(customer, currentPassword);
+        if (passwordEncoder.matches(newPassword, customer.getPasswordHash())) {
+            throw new FieldValidationException("newPassword", "must differ from your current password");
+        }
+        customer.setPasswordHash(passwordEncoder.encode(newPassword));
+    }
+
+    /** Changes the login email after checking the password; the new email must be free. */
+    @Transactional
+    public Customer changeEmail(Long id, String currentPassword, String email) {
+        Customer customer = getCustomer(id);
+        requirePassword(customer, currentPassword);
+        String normalized = normalizeEmail(email);
+        if (customer.getEmail().equals(normalized)) {
+            throw new FieldValidationException("email", "is already your email");
+        }
+        if (customers.existsByEmail(normalized)) {
+            throw new ConflictException("A customer with email " + normalized + " already exists");
+        }
+        customer.setEmail(normalized);
+        return customer;
+    }
+
+    private void requirePassword(Customer customer, String password) {
+        if (!passwordEncoder.matches(password, customer.getPasswordHash())) {
+            throw new FieldValidationException("currentPassword", "is not correct");
+        }
+    }
+
     /**
      * Deleting a customer would cascade to their accounts and wipe transaction history,
      * so it is only allowed for customers who never opened an account.
@@ -78,6 +115,7 @@ public class CustomerService {
             throw new ConflictException(
                     "Customer " + id + " has accounts; close them instead of deleting the customer");
         }
+        payees.deleteAllForCustomer(id); // their saved payees go with them
         customers.delete(customer);
     }
 

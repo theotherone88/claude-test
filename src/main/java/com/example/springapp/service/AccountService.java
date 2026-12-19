@@ -1,6 +1,7 @@
 package com.example.springapp.service;
 
 import com.example.springapp.exception.AccountNotFoundException;
+import com.example.springapp.exception.DailyLimitExceededException;
 import com.example.springapp.exception.CustomerNotFoundException;
 import com.example.springapp.model.Account;
 import com.example.springapp.model.AccountStatus;
@@ -12,6 +13,7 @@ import com.example.springapp.model.TransferResult;
 import com.example.springapp.repository.AccountRepository;
 import com.example.springapp.repository.CustomerRepository;
 import com.example.springapp.repository.TransactionRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 
@@ -38,13 +43,19 @@ public class AccountService {
     private final AccountRepository accounts;
     private final CustomerRepository customers;
     private final TransactionRepository transactions;
+    private final BigDecimal dailyLimit;
+    private final ZoneId zone;
 
     public AccountService(AccountRepository accounts,
                           CustomerRepository customers,
-                          TransactionRepository transactions) {
+                          TransactionRepository transactions,
+                          @Value("${bankapp.transfer.daily-limit:5000}") BigDecimal dailyLimit,
+                          @Value("${bankapp.statement.time-zone:UTC}") ZoneId zone) {
         this.accounts = accounts;
         this.customers = customers;
         this.transactions = transactions;
+        this.dailyLimit = dailyLimit;
+        this.zone = zone;
     }
 
     @Transactional
@@ -76,7 +87,33 @@ public class AccountService {
                                    BigDecimal amount, String description) {
         Account from = getAccount(fromAccountNumber);
         Account to = getAccount(toAccountNumber);
+        Long owner = from.getOwner().getId();
+        // the daily limit is for money leaving the customer; moving it between their own accounts is free
+        if (!owner.equals(to.getOwner().getId()) && amount != null) {
+            BigDecimal remaining = remainingToday(owner, from.getCurrency());
+            if (amount.compareTo(remaining) > 0) {
+                throw new DailyLimitExceededException(dailyLimit, remaining, from.getCurrency());
+            }
+        }
         return from.transferTo(to, amount, description);
+    }
+
+    /** What the customer has sent to other customers today, and may still send, in one currency. */
+    public DailyAllowance dailyAllowance(Long customerId, String currency) {
+        BigDecimal used = transactions.sumSentToOthersSince(customerId, currency, startOfToday());
+        return new DailyAllowance(currency, dailyLimit, used, dailyLimit.subtract(used).max(BigDecimal.ZERO));
+    }
+
+    public record DailyAllowance(String currency, BigDecimal limit, BigDecimal used, BigDecimal remaining) {
+    }
+
+    private BigDecimal remainingToday(Long customerId, String currency) {
+        return dailyAllowance(customerId, currency).remaining();
+    }
+
+    /** Midnight in the bank's time zone (bankapp.statement.time-zone), when the daily limit starts over. */
+    private Instant startOfToday() {
+        return LocalDate.now(zone).atStartOfDay(zone).toInstant();
     }
 
     @Transactional

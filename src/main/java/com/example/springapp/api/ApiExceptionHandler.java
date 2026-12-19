@@ -4,7 +4,10 @@ import com.example.springapp.exception.AccountClosedException;
 import com.example.springapp.exception.AccountNotFoundException;
 import com.example.springapp.exception.ConflictException;
 import com.example.springapp.exception.CustomerNotFoundException;
+import com.example.springapp.exception.DailyLimitExceededException;
+import com.example.springapp.exception.FieldValidationException;
 import com.example.springapp.exception.InsufficientFundsException;
+import com.example.springapp.exception.PayeeNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -30,7 +33,7 @@ import java.util.Map;
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler({CustomerNotFoundException.class, AccountNotFoundException.class})
+    @ExceptionHandler({CustomerNotFoundException.class, AccountNotFoundException.class, PayeeNotFoundException.class})
     ProblemDetail notFound(RuntimeException ex) {
         return problem(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
     }
@@ -44,6 +47,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InsufficientFundsException.class)
     ProblemDetail insufficientFunds(InsufficientFundsException ex) {
         return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Insufficient funds", ex.getMessage());
+    }
+
+    @ExceptionHandler(DailyLimitExceededException.class)
+    ProblemDetail dailyLimit(DailyLimitExceededException ex) {
+        ProblemDetail body = problem(HttpStatus.UNPROCESSABLE_ENTITY, "Daily limit reached", ex.getMessage());
+        body.setProperty("limit", ex.getLimit());
+        body.setProperty("remaining", ex.getRemaining());
+        body.setProperty("currency", ex.getCurrency());
+        return body;
     }
 
     @ExceptionHandler({ConflictException.class, AccountClosedException.class})
@@ -61,6 +73,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail integrity(DataIntegrityViolationException ex) {
         // e.g. two requests registering the same email at the same moment
         return problem(HttpStatus.CONFLICT, "Conflict", "The request clashes with existing data.");
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    ProblemDetail fieldInvalid(FieldValidationException ex) {
+        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Validation failed", "One or more fields are invalid.");
+        body.setProperty("errors", Map.of(ex.getField(), ex.getMessage()));
+        return body;
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

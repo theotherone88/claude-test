@@ -86,11 +86,11 @@ public class Account {
     }
 
     public Transaction deposit(BigDecimal amount, String description) {
-        return credit(TransactionType.DEPOSIT, amount, description);
+        return credit(TransactionType.DEPOSIT, amount, description, null);
     }
 
     public Transaction withdraw(BigDecimal amount, String description) {
-        return debit(TransactionType.WITHDRAWAL, amount, description);
+        return debit(TransactionType.WITHDRAWAL, amount, description, null);
     }
 
     /**
@@ -108,8 +108,8 @@ public class Account {
             throw new IllegalArgumentException(
                     "Currency mismatch: " + currency + " -> " + target.currency);
         }
-        Transaction out = debit(TransactionType.TRANSFER_OUT, amount, description);
-        Transaction in = target.credit(TransactionType.TRANSFER_IN, amount, description);
+        Transaction out = debit(TransactionType.TRANSFER_OUT, amount, description, target);
+        Transaction in = target.credit(TransactionType.TRANSFER_IN, amount, description, this);
         return new TransferResult(out, in);
     }
 
@@ -133,25 +133,25 @@ public class Account {
         }
     }
 
-    private Transaction credit(TransactionType type, BigDecimal amount, String description) {
+    private Transaction credit(TransactionType type, BigDecimal amount, String description, Account counterparty) {
         requireOpen();
         requirePositive(amount);
         balance = balance.add(amount);
-        return record(type, amount, description);
+        return record(type, amount, description, counterparty);
     }
 
-    private Transaction debit(TransactionType type, BigDecimal amount, String description) {
+    private Transaction debit(TransactionType type, BigDecimal amount, String description, Account counterparty) {
         requireOpen();
         requirePositive(amount);
         if (balance.compareTo(amount) < 0) {
             throw new InsufficientFundsException(accountNumber);
         }
         balance = balance.subtract(amount);
-        return record(type, amount, description);
+        return record(type, amount, description, counterparty);
     }
 
-    private Transaction record(TransactionType type, BigDecimal amount, String description) {
-        Transaction tx = new Transaction(this, type, amount, balance, description);
+    private Transaction record(TransactionType type, BigDecimal amount, String description, Account counterparty) {
+        Transaction tx = new Transaction(this, type, amount, balance, description, counterparty);
         transactions.add(tx);
         return tx;
     }

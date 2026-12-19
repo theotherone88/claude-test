@@ -48,13 +48,19 @@ public class Transaction {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** For transfers: the account on the other side. Null for deposits and withdrawals. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "counterparty_account_id", updatable = false)
+    private Account counterparty;
+
     protected Transaction() {
         // required by JPA
     }
 
     Transaction(Account account, TransactionType type, BigDecimal amount,
-                BigDecimal balanceAfter, String description) {
+                BigDecimal balanceAfter, String description, Account counterparty) {
         this.account = account;
+        this.counterparty = counterparty;
         this.type = type;
         this.amount = amount;
         this.balanceAfter = balanceAfter;
@@ -76,4 +82,5 @@ public class Transaction {
     public BigDecimal getBalanceAfter() { return balanceAfter; }
     public String getDescription() { return description; }
     public Instant getCreatedAt() { return createdAt; }
+    public Account getCounterparty() { return counterparty; }
 }

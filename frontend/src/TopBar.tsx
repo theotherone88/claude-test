@@ -6,6 +6,7 @@ import { Brand } from './brand'
 
 const NAV = [
   { to: '/', label: 'Accounts' },
+  { to: '/payees', label: 'Payees' },
   { to: '/profile', label: 'Profile' },
 ] as const
 

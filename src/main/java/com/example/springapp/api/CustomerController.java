@@ -1,12 +1,8 @@
 package com.example.springapp.api;
 
-import com.example.springapp.api.dto.AccountResponse;
-import com.example.springapp.api.dto.CustomerRequest;
-import com.example.springapp.api.dto.CustomerResponse;
-import com.example.springapp.api.dto.OpenAccountRequest;
-import com.example.springapp.api.dto.PageResponse;
+import com.example.springapp.api.dto.*;
+import com.example.springapp.exception.FieldValidationException;
 import com.example.springapp.model.Account;
-import com.example.springapp.model.Customer;
 import com.example.springapp.pdf.StatementPdfRenderer;
 import com.example.springapp.security.AccessGuard;
 import com.example.springapp.service.AccountService;
@@ -29,15 +25,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
@@ -84,6 +72,11 @@ public class CustomerController {
     @PutMapping("/{id}")
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody CustomerRequest req) {
         access.requireCustomer(id);
+        // customers change their login email only with their password, at PUT /api/me/email; admins may change it here
+        if (!access.isAdmin() && !CustomerService.normalizeEmail(req.email())
+                .equals(customerService.getCustomer(id).getEmail())) {
+            throw new FieldValidationException("email", "change your email at PUT /api/me/email, with your password");
+        }
         return CustomerResponse.from(customerService.update(id, req.firstName(), req.lastName(), req.email(), req.profile()));
     }
 

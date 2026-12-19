@@ -1,5 +1,7 @@
 package com.example.springapp.repository;
 
+import java.math.BigDecimal;
+
 import com.example.springapp.model.Transaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,4 +34,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     /** The last entry before {@code before}; its balanceAfter is the account balance at that moment. */
     Optional<Transaction> findFirstByAccountIdAndCreatedAtBeforeOrderByCreatedAtDescIdDesc(Long accountId, Instant before);
+
+    /**
+     * What a customer has sent to other customers since {@code since}, in one currency. Moves between
+     * their own accounts do not count.
+     */
+    @Query("""
+            select coalesce(sum(t.amount), 0) from Transaction t
+            where t.type = com.example.springapp.model.TransactionType.TRANSFER_OUT
+              and t.account.owner.id = :customerId
+              and t.account.currency = :currency
+              and t.createdAt >= :since
+              and t.counterparty.owner.id <> :customerId""")
+    BigDecimal sumSentToOthersSince(Long customerId, String currency, Instant since);
 }

@@ -1,7 +1,15 @@
 # The Bank of Milk Snatcher Thatcher
 
-A small online banking demo: customers log in, see their accounts and transactions, send money to
-other customers, open and close accounts, edit their profile and download PDF statements.
+A small online banking demo. Customers can:
+
+- see their accounts and transactions, with search, sorting and paging;
+- open accounts, and close them once they are empty;
+- send money to their own accounts, to saved payees, to other customers by name or to any account number.
+  Every transfer is confirmed in a dialog first, and payments to others have a daily limit;
+- save payees under a nickname of their own;
+- edit their profile (name, address, occupation) and change their email and password, which needs the
+  current password;
+- download PDF statements, for a whole period or for selected transactions only.
 
 The repository holds two apps:
 
@@ -116,10 +124,14 @@ Set these as environment variables (all optional):
 |---|---|---|
 | `BANKAPP_DEMO_DATA` | `true` | Load the demo customers and transactions at startup. Turn it off anywhere the data matters. |
 | `BANKAPP_SECURE_COOKIES` | `false` | Mark the session cookie `Secure`. Set to `true` when served over HTTPS. |
+| `BANKAPP_DAILY_TRANSFER_LIMIT` | `5000` | Most a customer may send to *other* customers per day, per currency. Moving money between their own accounts does not count. |
 | `BANKAPP_ADMIN_EMAIL`, `BANKAPP_ADMIN_PASSWORD` | not set | If both are set, an admin with these credentials is created at startup. |
 | `BACKEND_URL` (frontend only) | `http://localhost:8080` in dev, `http://backend:8080` in Docker | Where the frontend forwards `/api`. |
 
-Other settings, such as the session timeout and the time zone used on statements, are in
+The daily limit starts over at midnight in the time zone set by `bankapp.statement.time-zone` (UTC by
+default), the same zone used for dates on statements.
+
+Other settings, such as the session timeout and that time zone, are in
 [`application.yaml`](src/main/resources/application.yaml).
 
 ## Tests and checks

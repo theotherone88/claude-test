@@ -232,6 +232,168 @@ class SecurityApiTests {
         mvc.perform(get("/api/transfers/recipients")).andExpect(status().isUnauthorized());
     }
 
+    // ---- changing password and email ----
+
+    @Test
+    void passwordChangeNeedsTheCurrentPassword() throws Exception {
+        register("Alice", "alice@example.com");
+        MockHttpSession alice = login("alice@example.com");
+
+        mvc.perform(put("/api/me/password").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(passwordJson("wrong-password-123", "a-brand-new-password")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.currentPassword").value("is not correct"));
+        mvc.perform(put("/api/me/password").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(passwordJson(PASSWORD, "too-short")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword").exists());
+        mvc.perform(put("/api/me/password").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(passwordJson(PASSWORD, PASSWORD)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword").value("must differ from your current password"));
+        mvc.perform(put("/api/me/password").session(alice).contentType(MediaType.APPLICATION_JSON)
+                        .content(passwordJson(PASSWORD, "a-brand-new-password")))
+                .andExpect(status().isForbidden()); // no CSRF token
+
+        mvc.perform(put("/api/me/password").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(passwordJson(PASSWORD, "a-brand-new-password")))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(loginJson("alice@example.com", PASSWORD))).andExpect(status().isUnauthorized());
+        login("alice@example.com", "a-brand-new-password");
+    }
+
+    @Test
+    void emailChangeNeedsThePasswordAndAFreeEmail() throws Exception {
+        long aliceId = register("Alice", "alice@example.com");
+        register("Bob", "bob@example.com");
+        MockHttpSession alice = login("alice@example.com");
+
+        mvc.perform(put("/api/me/email").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(emailJson("wrong-password-123", "alice@new.example")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.currentPassword").value("is not correct"));
+        mvc.perform(put("/api/me/email").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(emailJson(PASSWORD, "Bob@Example.com")))
+                .andExpect(status().isConflict());
+        mvc.perform(put("/api/me/email").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(emailJson(PASSWORD, "not-an-email")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists());
+
+        mvc.perform(put("/api/me/email").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(emailJson(PASSWORD, "Alice@New.Example")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("alice@new.example"));
+        // the same session carries on, now under the new email
+        mvc.perform(get("/api/me").session(alice))
+                .andExpect(jsonPath("$.id").value(aliceId))
+                .andExpect(jsonPath("$.email").value("alice@new.example"));
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(loginJson("alice@example.com", PASSWORD))).andExpect(status().isUnauthorized());
+        login("alice@new.example");
+    }
+
+    @Test
+    void profileUpdateCannotChangeTheEmailWithoutThePassword() throws Exception {
+        long aliceId = register("Alice", "alice@example.com");
+        MockHttpSession alice = login("alice@example.com");
+        String profile = """
+                {"firstName":"Alice","lastName":"Smith","email":"%s","city":"Berlin"}""";
+
+        mvc.perform(put("/api/customers/{id}", aliceId).session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(profile.formatted("sneaky@example.com")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists());
+        // same email (in any case) is fine
+        mvc.perform(put("/api/customers/{id}", aliceId).session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(profile.formatted("ALICE@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value("Berlin"));
+        // admins still may
+        mvc.perform(put("/api/customers/{id}", aliceId).session(login("admin@bank.test", "admin-password-123")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(profile.formatted("alice@corrected.example")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("alice@corrected.example"));
+    }
+
+    // ---- saved payees ----
+
+    @Test
+    void payeesAreSavedListedAndRemovedPerCustomer() throws Exception {
+        long aliceId = register("Alice", "alice@example.com");
+        long bobId = register("Bob", "bob@example.com");
+        MockHttpSession alice = login("alice@example.com");
+        MockHttpSession bob = login("bob@example.com");
+        openAccount(alice, aliceId);
+        String bobAccount = openAccount(bob, bobId);
+
+        String body = mvc.perform(post("/api/payees").session(alice).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(payeeJson(" " + bobAccount + " ", "  Brother Bob ")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nickname").value("Brother Bob"))
+                .andExpect(jsonPath("$.accountNumber").value(bobAccount))
+                .andExpect(jsonPath("$.currency").value("EUR"))
+                .andExpect(jsonPath("$.open").value(true))
+                // no owner name: an account number must not reveal who owns it
+                .andExpect(jsonPath("$.*", hasSize(5)))
+                .andReturn().getResponse().getContentAsString();
+        long payeeId = ((Number) JsonPath.read(body, "$.id")).longValue();
+
+        mvc.perform(get("/api/payees").session(alice))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(payeeId));
+        // payees are private to whoever saved them
+        mvc.perform(get("/api/payees").session(bob)).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(delete("/api/payees/{id}", payeeId).session(bob).with(csrf())).andExpect(status().isNotFound());
+
+        mvc.perform(delete("/api/payees/{id}", payeeId).session(alice).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get("/api/payees").session(alice)).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/payees")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void payeesRefuseOwnClosedUnknownAndDuplicateAccounts() throws Exception {
+        long aliceId = register("Alice", "alice@example.com");
+        long bobId = register("Bob", "bob@example.com");
+        MockHttpSession alice = login("alice@example.com");
+        MockHttpSession bob = login("bob@example.com");
+        String aliceAccount = openAccount(alice, aliceId);
+        String bobAccount = openAccount(bob, bobId);
+        String bobClosed = openAccount(bob, bobId);
+        mvc.perform(delete("/api/accounts/{n}", bobClosed).session(bob).with(csrf())).andExpect(status().isOk());
+
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson(aliceAccount, "Me"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson(bobClosed, "Old Bob"))).andExpect(status().isConflict());
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson("0000000000", "Nobody"))).andExpect(status().isNotFound());
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson(bobAccount, " "))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.nickname").exists());
+
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson(bobAccount, "Bob"))).andExpect(status().isCreated());
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson(bobAccount, "Bob again"))).andExpect(status().isConflict());
+    }
+
+    @Test
+    void deletingACustomerRemovesTheirPayees() throws Exception {
+        long aliceId = register("Alice", "alice@example.com");
+        long bobId = register("Bob", "bob@example.com");
+        MockHttpSession alice = login("alice@example.com");
+        String bobAccount = openAccount(login("bob@example.com"), bobId);
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson(bobAccount, "Bob"))).andExpect(status().isCreated());
+
+        // Alice has no accounts of her own, so she may be deleted; her payee must not block that
+        mvc.perform(delete("/api/customers/{id}", aliceId).session(login("admin@bank.test", "admin-password-123")).with(csrf()))
+                .andExpect(status().isNoContent());
+    }
+
     @Test
     void adminFromConfigSeesEverything() throws Exception {
         long bobId = register("Bob", "bob@example.com");
@@ -292,6 +454,21 @@ class SecurityApiTests {
     private static String accountJson() {
         return """
                 {"type":"CHECKING","currency":"EUR"}""";
+    }
+
+    private static String passwordJson(String current, String next) {
+        return """
+                {"currentPassword":"%s","newPassword":"%s"}""".formatted(current, next);
+    }
+
+    private static String emailJson(String password, String email) {
+        return """
+                {"currentPassword":"%s","email":"%s"}""".formatted(password, email);
+    }
+
+    private static String payeeJson(String accountNumber, String nickname) {
+        return """
+                {"accountNumber":"%s","nickname":"%s"}""".formatted(accountNumber, nickname);
     }
 
     private static String transferJson(String from, String to) {

@@ -5,6 +5,8 @@ export type Customer = components['schemas']['CustomerResponse']
 export type Account = components['schemas']['AccountResponse']
 export type Transaction = components['schemas']['TransactionResponse']
 export type Recipient = components['schemas']['RecipientResponse']
+export type Payee = components['schemas']['PayeeResponse']
+export type TransferLimit = components['schemas']['TransferLimitResponse']
 
 /** The backend's RFC 9457 problem+json error body. */
 export interface Problem {

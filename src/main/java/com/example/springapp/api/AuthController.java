@@ -1,7 +1,9 @@
 package com.example.springapp.api;
 
 import com.example.springapp.api.dto.CustomerResponse;
+import com.example.springapp.api.dto.EmailChangeRequest;
 import com.example.springapp.api.dto.LoginRequest;
+import com.example.springapp.api.dto.PasswordChangeRequest;
 import com.example.springapp.api.dto.RegisterRequest;
 import com.example.springapp.model.Customer;
 import com.example.springapp.security.AccessGuard;
@@ -24,6 +26,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -91,6 +94,32 @@ public class AuthController {
         }
 
         return CustomerResponse.from(customerService.getCustomer(user.customerId()));
+    }
+
+    @Operation(summary = "Change your password", description = "Needs the current password. Other sessions stay logged in.")
+    @ApiResponse(responseCode = "204", description = "Changed")
+    @ApiResponse(responseCode = "400", description = "Current password wrong, or the new one too short or unchanged")
+    @PutMapping("/api/me/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody PasswordChangeRequest req) {
+        customerService.changePassword(access.currentUser().customerId(), req.currentPassword(), req.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Change your login email", description = "Needs the current password. Log in with the new email from then on.")
+    @ApiResponse(responseCode = "200", description = "Changed; the body is the updated user")
+    @ApiResponse(responseCode = "400", description = "Current password wrong, or the email invalid or unchanged")
+    @ApiResponse(responseCode = "409", description = "Email already used by another customer")
+    @PutMapping("/api/me/email")
+    public CustomerResponse changeEmail(@Valid @RequestBody EmailChangeRequest req,
+                                        HttpServletRequest request, HttpServletResponse response) {
+        Customer customer = customerService.changeEmail(access.currentUser().customerId(), req.currentPassword(), req.email());
+        // the session still names the old email: put the updated user into it
+        AppUser user = AppUser.of(customer).withoutPassword();
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
+        SecurityContextHolder.setContext(context);
+        contexts.saveContext(context, request, response);
+        return CustomerResponse.from(customer);
     }
 
     @Operation(summary = "The logged-in user", description = "401 when not logged in: handy for the frontend's start-up check.")

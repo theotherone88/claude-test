@@ -24,7 +24,8 @@ export default function Login() {
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    login.mutate({ email, password }, { onSuccess: () => navigate(from, { replace: true }) })
+    login.mutate({ email, password }, {
+        onSuccess: () => navigate(from, { replace: true }) })
   }
 
   return (

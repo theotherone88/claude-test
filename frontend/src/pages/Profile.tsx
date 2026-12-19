@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { api, ApiError, type Customer } from '../api/client'
 import { TopBar } from '../TopBar'
+import { LoginDetails } from './LoginDetails'
 
 type Fields = {
   firstName: string
@@ -116,6 +117,7 @@ export default function Profile({ me }: { me: Customer }) {
             </Stack>
           </form>
         </Paper>
+        <LoginDetails me={me} />
       </Container>
     </>
   )

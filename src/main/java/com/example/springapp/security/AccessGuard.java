@@ -46,7 +46,7 @@ public class AccessGuard {
         }
     }
 
-    private boolean isAdmin() {
+    public boolean isAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
