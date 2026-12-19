@@ -1,0 +1,39 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { ApiError, setUnauthorizedHandler } from './api/client'
+import { RequireAuth } from './RequireAuth'
+import './index.css'
+import Dashboard from './pages/Dashboard'
+import Login from './pages/Login'
+import Register from './pages/Register'
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // a 4xx will not get better by asking again
+      retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+    },
+  },
+})
+
+// session expired mid-use: forget the user, which makes RequireAuth redirect to /login
+setUnauthorizedHandler(() => {
+  if (queryClient.getQueryData(['me'])) queryClient.setQueryData(['me'], null)
+})
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/" element={<RequireAuth>{(me) => <Dashboard me={me} />}</RequireAuth>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>,
+)

@@ -7,6 +7,7 @@ import com.example.springapp.api.dto.TransactionResponse;
 import com.example.springapp.security.AccessGuard;
 import com.example.springapp.service.AccountService;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -65,7 +66,7 @@ public class AccountController {
 
     @GetMapping("/transactions")
     public PageResponse<TransactionResponse> statement(@PathVariable String accountNumber,
-                                                       @PageableDefault(size = 20) Pageable pageable) {
+                                                       @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
         access.requireAccount(accountNumber);
         return PageResponse.from(accountService.getStatement(accountNumber, pageable), TransactionResponse::from);
     }

@@ -16,6 +16,7 @@ server:
         secure: ${BANKAPP_SECURE_COOKIES:false}   # set true when served over HTTPS
 
 springdoc:
+  default-produces-media-type: application/json   # instead of */*, so generated clients know responses are JSON
   swagger-ui:
     path: /swagger-ui.html
     csrf:
