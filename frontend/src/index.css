@@ -20,6 +20,12 @@ body { margin: 0; }
   background-color: var(--mantine-primary-color-light);
 }
 
+/* sidebar links: Mantine's own hover colour is the sidebar's background, so it would not show */
+.sidebar-link { cursor: pointer; }
+.sidebar-link:not([data-active]):hover {
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
 /* sidebar collapse button */
 .sidebar-toggle { color: var(--mantine-color-dimmed); }
 .sidebar-toggle:hover, .sidebar-toggle:focus-visible {

@@ -14,18 +14,18 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Banking',
     items: [
-      { label: 'Overview', icon: <OverviewIcon /> },
+      { label: 'Overview', icon: <OverviewIcon />, to: '/' },
+      { label: 'Insights', icon: <InsightsIcon />, to: '/insights' },
       { label: 'Cards', icon: <CardIcon /> },
       { label: 'Savings goals', icon: <SavingsIcon /> },
       { label: 'Scheduled payments', icon: <CalendarIcon /> },
-      { label: 'Insights', icon: <InsightsIcon />, to: '/insights' },
     ],
   },
   {
     title: 'Support',
     items: [
       { label: 'Messages', icon: <MessagesIcon /> },
-      { label: 'Settings', icon: <SettingsIcon /> },
+      { label: 'Settings', icon: <SettingsIcon />, to: '/profile' },
       { label: 'Help', icon: <HelpIcon /> },
     ],
   },
@@ -68,7 +68,7 @@ export function Sidebar() {
             )}
             {group.items.map((item) => item.to ? (
               <Tooltip key={item.label} label={item.label} position="right" withArrow disabled={!collapsed}>
-                <NavLink component={Link} to={item.to} label={collapsed ? undefined : item.label} leftSection={item.icon}
+                <NavLink component={Link} className="sidebar-link" to={item.to} label={collapsed ? undefined : item.label} leftSection={item.icon}
                          aria-label={collapsed ? item.label : undefined}
                          active={pathname === item.to} aria-current={pathname === item.to ? 'page' : undefined}
                          styles={{ root: { borderRadius: 8, justifyContent: collapsed ? 'center' : undefined },
@@ -76,7 +76,7 @@ export function Sidebar() {
               </Tooltip>
             ) : (
               <Tooltip key={item.label} label={`${item.label} (coming soon)`} position="right" withArrow disabled={!collapsed}>
-                <NavLink href="#" label={collapsed ? undefined : item.label} leftSection={item.icon}
+                <NavLink href="#" className="sidebar-link" label={collapsed ? undefined : item.label} leftSection={item.icon}
                          aria-label={collapsed ? item.label : undefined}
                          rightSection={collapsed ? undefined : <Badge size="xs" variant="light" color="gray">soon</Badge>}
                          onClick={(e) => e.preventDefault()}
