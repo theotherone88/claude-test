@@ -12,6 +12,7 @@ import { theme } from './theme'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Payees from './pages/Payees'
+import Privacy from './pages/Privacy'
 import Profile from './pages/Profile'
 import Register from './pages/Register'
 
@@ -42,6 +43,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/" element={<RequireAuth>{(me) => <Dashboard me={me} />}</RequireAuth>} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/payees" element={<RequireAuth>{(me) => <Payees me={me} />}</RequireAuth>} />
           <Route path="/profile" element={<RequireAuth>{(me) => <Profile me={me} />}</RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />

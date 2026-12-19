@@ -1,4 +1,5 @@
-import { Container, Divider, Text } from '@mantine/core'
+import { Anchor, Container, Divider, Group, Text } from '@mantine/core'
+import { Link } from 'react-router'
 import { BANK_NAME } from './brand'
 
 /** Read once when the app loads, not on every render. */
@@ -19,9 +20,12 @@ export function Footer() {
           only uses cookies that are needed to keep you logged in and protect your requests; it does not
           use tracking or advertising cookies.
         </Text>
-        <Text size="xs" c="dimmed">
-          © {YEAR} {BANK_NAME}. All rights reserved.
-        </Text>
+        <Group gap="md">
+          <Text size="xs" c="dimmed">
+            © {YEAR} {BANK_NAME}. All rights reserved.
+          </Text>
+          <Anchor component={Link} to="/privacy" size="xs">Privacy policy</Anchor>
+        </Group>
       </Container>
     </footer>
   )

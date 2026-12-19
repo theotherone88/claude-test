@@ -2,13 +2,8 @@ import { Alert, Anchor, Button, PasswordInput, Text, TextInput } from '@mantine/
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useLogin, useMe } from '../auth'
-import { AuthCard, type Backdrop } from './AuthCard'
-
-/**
- * Free photo under the Unsplash License, stored in public/: "Two white glass bottles on brown wooden table"
- * by Elizabeth Dunne, https://unsplash.com/photos/two-white-glass-bottles-on-brown-wooden-table-ccV4kUrSYIM
- */
-const BACKDROP: Backdrop = { src: '/login-background.jpg' }
+import { AuthCard } from './AuthCard'
+import { AUTH_BACKDROP } from './authBackdrop'
 
 export default function Login() {
   const me = useMe()
@@ -29,7 +24,7 @@ export default function Login() {
   }
 
   return (
-    <AuthCard title="Log in" onSubmit={submit} backdrop={BACKDROP}>
+    <AuthCard title="Log in" onSubmit={submit} backdrop={AUTH_BACKDROP}>
       {registered && <Alert color="teal" variant="light">Account created. Log in to continue.</Alert>}
       <TextInput label="Email" type="email" autoComplete="username" required
                  value={email} onChange={(e) => setEmail(e.currentTarget.value)} />

@@ -233,6 +233,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download all your data
+         * @description Profile, accounts with their full history, and saved payees, as a JSON file (GDPR right of access
+         *     and data portability). The password is never included.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/customers": {
         parameters: {
             query?: never;
@@ -459,6 +480,59 @@ export interface components {
             dailyLimit: number;
             usedToday: number;
             remainingToday: number;
+        };
+        DataExport: {
+            /** Format: date-time */
+            exportedAt: string;
+            customer: components["schemas"]["Person"];
+            accounts: components["schemas"]["ExportedAccount"][];
+            payees: components["schemas"]["ExportedPayee"][];
+        };
+        ExportedAccount: {
+            accountNumber: string;
+            /** @enum {string} */
+            type: "CHECKING" | "SAVINGS";
+            currency: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+            balance: number;
+            /** Format: date-time */
+            openedAt: string;
+            transactions: components["schemas"]["ExportedTransaction"][];
+        };
+        ExportedPayee: {
+            nickname: string;
+            accountNumber: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        ExportedTransaction: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            type: "DEPOSIT" | "WITHDRAWAL" | "TRANSFER_IN" | "TRANSFER_OUT";
+            amount: number;
+            balanceAfter: number;
+            description: string;
+            counterpartyAccountNumber: string;
+        };
+        Person: {
+            /** Format: int64 */
+            id: number;
+            firstName: string;
+            lastName: string;
+            email: string;
+            /** @enum {string} */
+            role: "CUSTOMER" | "ADMIN";
+            street: string;
+            postalCode: string;
+            city: string;
+            country: string;
+            occupation: string;
+            /** Format: date-time */
+            registeredAt: string;
         };
         PageResponseCustomerResponse: {
             content: components["schemas"]["CustomerResponse"][];
@@ -922,6 +996,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
                 };
             };
         };

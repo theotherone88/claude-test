@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { AuthCard } from './AuthCard'
+import { AUTH_BACKDROP } from './authBackdrop'
 
 type Form = { firstName: string; lastName: string; email: string; password: string }
 
@@ -27,7 +28,7 @@ export default function Register() {
   }
 
   return (
-    <AuthCard title="Create an account" onSubmit={submit}>
+    <AuthCard title="Create an account" onSubmit={submit} backdrop={AUTH_BACKDROP}>
       <SimpleGrid cols={{ base: 1, xs: 2 }}>
         <TextInput label="First name" autoComplete="given-name" required maxLength={100}
                    value={form.firstName} onChange={set('firstName')} error={errors.firstName} />

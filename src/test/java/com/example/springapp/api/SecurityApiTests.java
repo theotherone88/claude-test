@@ -16,6 +16,8 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -316,6 +318,51 @@ class SecurityApiTests {
                         .contentType(MediaType.APPLICATION_JSON).content(profile.formatted("alice@corrected.example")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("alice@corrected.example"));
+    }
+
+    // ---- download my data ----
+
+    @Test
+    void dataExportHasEverythingOfMineAndNothingElse() throws Exception {
+        long aliceId = register("Alice", "alice@example.com");
+        long bobId = register("Bob", "bob@example.com");
+        MockHttpSession alice = login("alice@example.com");
+        MockHttpSession bob = login("bob@example.com");
+        String aliceAccount = openAccount(alice, aliceId);
+        String bobAccount = openAccount(bob, bobId);
+        mvc.perform(post("/api/accounts/{n}/deposits", aliceAccount).session(login("admin@bank.test", "admin-password-123"))
+                .with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"amount\":100}")).andExpect(status().isCreated());
+        mvc.perform(post("/api/transfers").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(transferJson(aliceAccount, bobAccount))).andExpect(status().isCreated());
+        mvc.perform(post("/api/payees").session(alice).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(payeeJson(bobAccount, "Bob"))).andExpect(status().isCreated());
+
+        mvc.perform(get("/api/me/export").session(alice))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment; filename=\"my-data-")))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.customer.id").value(aliceId))
+                .andExpect(jsonPath("$.customer.email").value("alice@example.com"))
+                .andExpect(jsonPath("$.customer.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.customer.password").doesNotExist())
+                .andExpect(jsonPath("$.accounts", hasSize(1)))
+                .andExpect(jsonPath("$.accounts[0].accountNumber").value(aliceAccount))
+                .andExpect(jsonPath("$.accounts[0].transactions", hasSize(2)))
+                .andExpect(jsonPath("$.accounts[0].transactions[0].type").value("DEPOSIT"))
+                .andExpect(jsonPath("$.accounts[0].transactions[0].counterpartyAccountNumber").value(nullValue()))
+                .andExpect(jsonPath("$.accounts[0].transactions[1].type").value("TRANSFER_OUT"))
+                .andExpect(jsonPath("$.accounts[0].transactions[1].counterpartyAccountNumber").value(bobAccount))
+                .andExpect(jsonPath("$.payees[0].nickname").value("Bob"))
+                .andExpect(jsonPath("$.exportedAt").exists());
+
+        // Bob's export is his own: his account, the money he received, no payees
+        mvc.perform(get("/api/me/export").session(bob))
+                .andExpect(jsonPath("$.customer.id").value(bobId))
+                .andExpect(jsonPath("$.accounts[0].accountNumber").value(bobAccount))
+                .andExpect(jsonPath("$.accounts[0].transactions[0].type").value("TRANSFER_IN"))
+                .andExpect(jsonPath("$.payees", hasSize(0)));
+
+        mvc.perform(get("/api/me/export")).andExpect(status().isUnauthorized());
     }
 
     // ---- saved payees ----

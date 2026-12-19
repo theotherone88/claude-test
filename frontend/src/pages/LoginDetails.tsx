@@ -1,7 +1,9 @@
-import { Alert, Button, Group, Paper, PasswordInput, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Anchor, Button, Group, Paper, PasswordInput, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
+import { Link } from 'react-router'
 import { api, ApiError, type Customer } from '../api/client'
+import { DownloadMyData } from '../DownloadMyData'
 
 /** Changing the login email and the password. Both need the current password. */
 export function LoginDetails({ me }: { me: Customer }) {
@@ -10,6 +12,16 @@ export function LoginDetails({ me }: { me: Customer }) {
       <Title order={2} size="h3">Login details</Title>
       <ChangeEmail me={me} />
       <ChangePassword />
+      <Paper withBorder radius="lg" p="xl">
+        <Stack gap="sm">
+          <Text fw={600}>Your data</Text>
+          <Text size="sm" c="dimmed">
+            Download everything we store about you as a JSON file. See the{' '}
+            <Anchor component={Link} to="/privacy" inherit>privacy policy</Anchor> for how we use it.
+          </Text>
+          <Group><DownloadMyData /></Group>
+        </Stack>
+      </Paper>
     </Stack>
   )
 }
