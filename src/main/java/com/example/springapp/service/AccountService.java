@@ -41,6 +41,7 @@ public class AccountService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AccountRepository accounts;
+    private final CardService cards;
     private final CustomerRepository customers;
     private final TransactionRepository transactions;
     private final BigDecimal dailyLimit;
@@ -49,11 +50,13 @@ public class AccountService {
     public AccountService(AccountRepository accounts,
                           CustomerRepository customers,
                           TransactionRepository transactions,
+                          CardService cards,
                           @Value("${bankapp.transfer.daily-limit:5000}") BigDecimal dailyLimit,
                           @Value("${bankapp.statement.time-zone:UTC}") ZoneId zone) {
         this.accounts = accounts;
         this.customers = customers;
         this.transactions = transactions;
+        this.cards = cards;
         this.dailyLimit = dailyLimit;
         this.zone = zone;
     }
@@ -62,8 +65,9 @@ public class AccountService {
     public Account openAccount(Long customerId, AccountType type, String currency) {
         Customer customer = customers.findById(customerId)
                 .orElseThrow(() -> new CustomerNotFoundException(customerId));
-        Account account = customer.openAccount(newAccountNumber(), type, currency);
-        return accounts.save(account);
+        Account account = accounts.save(customer.openAccount(newAccountNumber(), type, currency));
+        cards.issueFor(account); // a checking account comes with a debit card
+        return account;
     }
 
     @Transactional
@@ -120,6 +124,7 @@ public class AccountService {
     public Account closeAccount(String accountNumber) {
         Account account = getAccount(accountNumber);
         account.close();
+        cards.cancelAllOf(account);
         return account;
     }
 

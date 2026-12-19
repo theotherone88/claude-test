@@ -145,6 +145,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards/{id}/unfreeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a frozen card usable again */
+        post: operations["unfreeze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards/{id}/report-lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a card lost
+         * @description Blocks it for good. Cannot be undone.
+         */
+        post: operations["reportLost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards/{id}/replacement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order a new card in place of a lost one
+         * @description Once per lost card, while its account is open. Returns the new card.
+         */
+        post: operations["orderReplacement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards/{id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block an active card for now */
+        post: operations["freeze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/register": {
         parameters: {
             query?: never;
@@ -369,6 +443,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The customer's cards
+         * @description Active and frozen cards first, then lost and cancelled ones.
+         */
+        get: operations["list_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/{accountNumber}": {
         parameters: {
             query?: never;
@@ -555,6 +649,27 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        CardResponse: {
+            /** Format: int64 */
+            id: number;
+            last4: string;
+            cardholderName: string;
+            /** Format: int32 */
+            expiryMonth: number;
+            /** Format: int32 */
+            expiryYear: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "FROZEN" | "LOST" | "CANCELLED";
+            accountNumber: string;
+            /** @enum {string} */
+            accountType: "CHECKING" | "SAVINGS";
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            lostAt: string;
+            canOrderReplacement: boolean;
+            replacesLast4: string;
+        };
         RegisterRequest: {
             firstName: string;
             lastName: string;
@@ -589,6 +704,7 @@ export interface components {
             exportedAt: string;
             customer: components["schemas"]["Person"];
             accounts: components["schemas"]["ExportedAccount"][];
+            cards: components["schemas"]["ExportedCard"][];
             payees: components["schemas"]["ExportedPayee"][];
             documents: components["schemas"]["ExportedDocument"][];
         };
@@ -603,6 +719,21 @@ export interface components {
             /** Format: date-time */
             openedAt: string;
             transactions: components["schemas"]["ExportedTransaction"][];
+        };
+        ExportedCard: {
+            last4: string;
+            accountNumber: string;
+            cardholderName: string;
+            /** Format: int32 */
+            expiryMonth: number;
+            /** Format: int32 */
+            expiryYear: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "FROZEN" | "LOST" | "CANCELLED";
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            lostAt: string;
         };
         ExportedDocument: {
             /** Format: int64 */
@@ -1097,6 +1228,94 @@ export interface operations {
             };
         };
     };
+    unfreeze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
+    reportLost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
+    orderReplacement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
+    freeze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResponse"];
+                };
+            };
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -1418,6 +1637,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardResponse"][];
+                };
             };
         };
     };

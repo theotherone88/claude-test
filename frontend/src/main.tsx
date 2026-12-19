@@ -10,6 +10,7 @@ import { Footer } from './Footer'
 import { RequireAuth } from './RequireAuth'
 import './index.css'
 import { theme } from './theme'
+import Cards from './pages/Cards'
 import Dashboard from './pages/Dashboard'
 import Documents from './pages/Documents'
 import Insights from './pages/Insights'
@@ -49,6 +50,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/payees" element={<RequireAuth>{(me) => <AppLayout me={me}><Payees /></AppLayout>}</RequireAuth>} />
           <Route path="/documents" element={<RequireAuth>{(me) => <AppLayout me={me}><Documents /></AppLayout>}</RequireAuth>} />
+          <Route path="/cards" element={<RequireAuth>{(me) => <AppLayout me={me}><Cards /></AppLayout>}</RequireAuth>} />
           <Route path="/insights" element={<RequireAuth>{(me) => <AppLayout me={me}><Insights /></AppLayout>}</RequireAuth>} />
           <Route path="/profile" element={<RequireAuth>{(me) => <AppLayout me={me}><Profile me={me} /></AppLayout>}</RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -2,6 +2,7 @@ package com.example.springapp.api;
 
 import com.example.springapp.exception.AccountClosedException;
 import com.example.springapp.exception.AccountNotFoundException;
+import com.example.springapp.exception.CardNotFoundException;
 import com.example.springapp.exception.ConflictException;
 import com.example.springapp.exception.CustomerNotFoundException;
 import com.example.springapp.exception.DailyLimitExceededException;
@@ -35,7 +36,7 @@ import java.util.Map;
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({CustomerNotFoundException.class, AccountNotFoundException.class, PayeeNotFoundException.class,
-            DocumentNotFoundException.class})
+            DocumentNotFoundException.class, CardNotFoundException.class})
     ProblemDetail notFound(RuntimeException ex) {
         return problem(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
     }

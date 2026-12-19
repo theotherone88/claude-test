@@ -16,7 +16,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { label: 'Overview', icon: <OverviewIcon />, to: '/' },
       { label: 'Insights', icon: <InsightsIcon />, to: '/insights' },
-      { label: 'Cards', icon: <CardIcon /> },
+      { label: 'Cards', icon: <CardIcon />, to: '/cards' },
       { label: 'Savings goals', icon: <SavingsIcon /> },
       { label: 'Scheduled payments', icon: <CalendarIcon /> },
     ],

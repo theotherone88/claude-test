@@ -8,6 +8,7 @@ import com.example.springapp.model.Transaction;
 import com.example.springapp.repository.AccountRepository;
 import com.example.springapp.repository.CustomerRepository;
 import com.example.springapp.repository.DocumentRepository;
+import com.example.springapp.repository.CardRepository;
 import com.example.springapp.repository.PayeeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,14 +24,16 @@ public class DataExportService {
     private final CustomerRepository customers;
     private final AccountRepository accounts;
     private final PayeeRepository payees;
+    private final CardRepository cards;
     private final DocumentRepository documents;
 
     public DataExportService(CustomerRepository customers, AccountRepository accounts, PayeeRepository payees,
-                             DocumentRepository documents) {
+                             CardRepository cards, DocumentRepository documents) {
         this.documents = documents;
         this.customers = customers;
         this.accounts = accounts;
         this.payees = payees;
+        this.cards = cards;
     }
 
     public DataExport export(Long customerId) {
@@ -41,6 +44,11 @@ public class DataExportService {
                 .sorted(Comparator.comparing(Account::getCreatedAt))
                 .map(DataExportService::account)
                 .toList();
+        var ownCards = cards.findAllForCustomer(customerId).stream()
+                .map(k -> new DataExport.ExportedCard(k.getLast4(), k.getAccount().getAccountNumber(),
+                        k.getCardholderName(), k.getExpiryMonth(), k.getExpiryYear(), k.getStatus(), k.getIssuedAt(),
+                        k.getLostAt()))
+                .toList();
         var savedPayees = payees.findAllForCustomer(customerId).stream()
                 .map(p -> new DataExport.ExportedPayee(p.getNickname(), p.getAccount().getAccountNumber(), p.getCreatedAt()))
                 .toList();
@@ -48,7 +56,7 @@ public class DataExportService {
                 .map(d -> new DataExport.ExportedDocument(d.getId(), d.getTitle(), d.getDescription(), d.getCategory(),
                         d.getDocumentDate(), d.getFilename(), d.getContentType(), d.getSize(), d.getUploadedAt()))
                 .toList();
-        return new DataExport(Instant.now(), person, ownAccounts, savedPayees, ownDocuments);
+        return new DataExport(Instant.now(), person, ownAccounts, ownCards, savedPayees, ownDocuments);
     }
 
     private static DataExport.ExportedAccount account(Account a) {

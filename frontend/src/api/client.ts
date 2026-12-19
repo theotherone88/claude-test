@@ -10,6 +10,7 @@ export type TransferLimit = components['schemas']['TransferLimitResponse']
 export type Document = components['schemas']['DocumentResponse']
 export type DocumentCategory = Document['category']
 export type Insights = components['schemas']['Insights']
+export type Card = components['schemas']['CardResponse']
 
 /** The backend's RFC 9457 problem+json error body. */
 export interface Problem {
