@@ -8,6 +8,9 @@ A small online banking demo. Customers can:
   Every transfer is confirmed in a dialog first, and payments to others have a daily limit;
 - save payees under a nickname of their own;
 - see insights: money in and out per month, balances over time and the payees they send most to;
+- view the major stock market indices (S&P 500, DAX, FTSE 100, Nikkei 225 and more) by region, with each
+  one's day change and a chart over 1 month to 1 year. These are **sample values** stored in the database,
+  not real prices, until a market data provider is connected;
 - manage their debit cards: freeze and unfreeze a card, report it lost and order a replacement;
 - upload documents (PDF, PNG, JPEG or WebP, up to 10 MB) such as payslips or contracts, and give each a
   title, category, date and description; only the owner can see them;
@@ -132,6 +135,7 @@ Set these as environment variables (all optional):
 |---|---|---|
 | `BANKAPP_DEMO_DATA` | `true` | Load the demo customers and transactions at startup. Turn it off anywhere the data matters. |
 | `BANKAPP_SECURE_COOKIES` | `false` | Mark the session cookie `Secure`. Set to `true` when served over HTTPS. |
+| `BANKAPP_MARKET_SAMPLE_DATA` | `true` | Load the sample stock market indices and a year of made-up daily values at startup. |
 | `BANKAPP_DAILY_TRANSFER_LIMIT` | `5000` | Most a customer may send to *other* customers per day, per currency. Moving money between their own accounts does not count. |
 | `BANKAPP_ADMIN_EMAIL`, `BANKAPP_ADMIN_PASSWORD` | not set | If both are set, an admin with these credentials is created at startup. |
 | `SPRING_SERVLET_MULTIPART_MAXFILESIZE` | `10MB` | Largest document a customer may upload. Raise `SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE` (`11MB`) with it. |

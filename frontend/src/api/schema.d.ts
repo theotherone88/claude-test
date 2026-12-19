@@ -365,6 +365,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All indices with their latest close and change
+         * @description Grouped by region (Americas, Europe, Asia-Pacific). Sample data, not real prices.
+         */
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markets/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An index's daily closes over a range */
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/insights": {
         parameters: {
             query?: never;
@@ -784,6 +821,57 @@ export interface components {
             occupation: string;
             /** Format: date-time */
             registeredAt: string;
+        };
+        MarketSummary: {
+            symbol: string;
+            name: string;
+            country: string;
+            exchange: string;
+            /** @enum {string} */
+            region: "AMERICAS" | "EUROPE" | "ASIA_PACIFIC";
+            /** @description IANA time zone of the exchange, e.g. Europe/Berlin */
+            timeZone: string;
+            /** @description Opening time, local to the exchange (HH:mm) */
+            opensAt: string;
+            /** @description Closing time, local to the exchange (HH:mm) */
+            closesAt: string;
+            /** @description Whether the exchange is in its trading hours now (public holidays not counted) */
+            open: boolean;
+            /**
+             * Format: date
+             * @description Trading day of the latest close
+             */
+            asOf: string;
+            /** @description Latest close, in points */
+            value: number;
+            previousClose: number;
+            /** @description value - previousClose */
+            change: number;
+            /** @description change in percent of previousClose, 2 decimals */
+            changePercent: number;
+            high52Weeks: number;
+            low52Weeks: number;
+            /** @description The last 30 closes, oldest first, for a small trend line */
+            recent: number[];
+        };
+        MarketHistory: {
+            symbol: string;
+            name: string;
+            /** @enum {string} */
+            range: "1M" | "3M" | "6M" | "1Y";
+            /** @description Oldest first */
+            points: components["schemas"]["Point"][];
+            /** @description Last close minus first close of the range */
+            change: number;
+            /** @description change in percent of the first close, 2 decimals */
+            changePercent: number;
+            high: number;
+            low: number;
+        };
+        Point: {
+            /** Format: date */
+            date: string;
+            close: number;
         };
         BalancePoint: {
             /** Format: date */
@@ -1512,6 +1600,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataExport"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSummary"][];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: {
+                /** @description 1M, 3M, 6M or 1Y */
+                range?: string;
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketHistory"];
                 };
             };
         };

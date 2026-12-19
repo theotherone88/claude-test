@@ -33,6 +33,10 @@ bankapp:
     # demo customers, accounts and 3 months of history on an empty database (logins: see DemoDataSeeder).
     # Turn off (BANKAPP_DEMO_DATA=false) wherever the database is not throw-away.
     enabled: ${BANKAPP_DEMO_DATA:true}
+  markets:
+    # sample stock market indices and a year of made-up daily values on an empty database, until a real
+    # data provider is connected (env: BANKAPP_MARKET_SAMPLE_DATA). They are not real prices.
+    sample-data: ${BANKAPP_MARKET_SAMPLE_DATA:true}
   transfer:
     # most a customer may send to other customers per day, per currency (env: BANKAPP_DAILY_TRANSFER_LIMIT).
     # Moving money between their own accounts does not count. The day starts at midnight in statement.time-zone.

@@ -9,6 +9,7 @@ import com.example.springapp.exception.DailyLimitExceededException;
 import com.example.springapp.exception.DocumentNotFoundException;
 import com.example.springapp.exception.FieldValidationException;
 import com.example.springapp.exception.InsufficientFundsException;
+import com.example.springapp.exception.MarketIndexNotFoundException;
 import com.example.springapp.exception.PayeeNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -36,7 +37,7 @@ import java.util.Map;
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({CustomerNotFoundException.class, AccountNotFoundException.class, PayeeNotFoundException.class,
-            DocumentNotFoundException.class, CardNotFoundException.class})
+            DocumentNotFoundException.class, CardNotFoundException.class, MarketIndexNotFoundException.class})
     ProblemDetail notFound(RuntimeException ex) {
         return problem(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
     }

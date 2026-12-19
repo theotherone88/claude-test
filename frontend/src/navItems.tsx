@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import {
-  CalendarIcon, CardIcon, DocumentIcon, HelpIcon, InsightsIcon, MessagesIcon, OverviewIcon, PayeesIcon, SavingsIcon,
-  SettingsIcon,
+  CalendarIcon, CardIcon, DocumentIcon, HelpIcon, InsightsIcon, MarketsIcon, MessagesIcon, OverviewIcon, PayeesIcon,
+  SavingsIcon, SettingsIcon,
 } from './icons'
 
 /** An item with `to` is a real page; the rest are placeholders, shown as "soon". */
@@ -14,6 +14,7 @@ export const SIDEBAR_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Overview', icon: <OverviewIcon />, to: '/' },
       { label: 'Insights', icon: <InsightsIcon />, to: '/insights' },
+      { label: 'Markets', icon: <MarketsIcon />, to: '/markets' },
       { label: 'Cards', icon: <CardIcon />, to: '/cards' },
       { label: 'Savings goals', icon: <SavingsIcon /> },
       { label: 'Scheduled payments', icon: <CalendarIcon /> },

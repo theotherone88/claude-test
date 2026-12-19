@@ -14,6 +14,7 @@ import Cards from './pages/Cards'
 import Dashboard from './pages/Dashboard'
 import Documents from './pages/Documents'
 import Insights from './pages/Insights'
+import Markets from './pages/Markets'
 import Login from './pages/Login'
 import Payees from './pages/Payees'
 import Privacy from './pages/Privacy'
@@ -52,6 +53,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/documents" element={<RequireAuth>{(me) => <AppLayout me={me}><Documents /></AppLayout>}</RequireAuth>} />
           <Route path="/cards" element={<RequireAuth>{(me) => <AppLayout me={me}><Cards /></AppLayout>}</RequireAuth>} />
           <Route path="/insights" element={<RequireAuth>{(me) => <AppLayout me={me}><Insights /></AppLayout>}</RequireAuth>} />
+          <Route path="/markets" element={<RequireAuth>{(me) => <AppLayout me={me}><Markets /></AppLayout>}</RequireAuth>} />
           <Route path="/profile" element={<RequireAuth>{(me) => <AppLayout me={me}><Profile me={me} /></AppLayout>}</RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

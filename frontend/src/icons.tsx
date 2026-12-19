@@ -62,3 +62,6 @@ export const ShieldIcon = (p: IconProps) => (
 export const LogoutIcon = (p: IconProps) => (
   <Icon {...p}><path d="M14 4h5v16h-5" /><path d="M10 8l-4 4 4 4" /><path d="M6 12h10" /></Icon>
 )
+export const MarketsIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M3 17l5-5 4 3 8-8" /><path d="M15 7h5v5" /><path d="M3 21h18" /></Icon>
+)

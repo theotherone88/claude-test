@@ -3,11 +3,11 @@ import { useDisclosure } from '@mantine/hooks'
 import { Link, useLocation } from 'react-router'
 import type { Customer } from './api/client'
 import { useLogout } from './auth'
-import { CardIcon, LogoutIcon, MoreIcon, ProfileIcon, ShieldIcon, StatementIcon } from './icons'
+import { CardIcon, LogoutIcon, MarketsIcon, MoreIcon, ProfileIcon, ShieldIcon, StatementIcon } from './icons'
 import { COMING_SOON, PHONE_TABS } from './navItems'
 
 /** Pages reached through "More", so its tab shows as the current one there. */
-const MORE_PAGES = ['/cards', '/profile', '/privacy']
+const MORE_PAGES = ['/markets', '/cards', '/profile', '/privacy']
 
 /**
  * Phones only: a tab bar fixed to the bottom of the screen, within reach of the thumb, and a "More"
@@ -44,6 +44,7 @@ export function MobileNav({ me }: { me: Customer }) {
                 </Group>
               }>
         <Stack gap={2}>
+          <SheetLink to="/markets" label="Markets" icon={<MarketsIcon />} active={pathname === '/markets'} onClick={close} />
           <SheetLink to="/cards" label="Cards" icon={<CardIcon />} active={pathname === '/cards'} onClick={close} />
           <SheetLink to="/profile" label="Profile and login" icon={<ProfileIcon />} active={pathname === '/profile'} onClick={close} />
           <NavLink component="a" href={`/api/customers/${me.id}/statement`} target="_blank" rel="noreferrer"
