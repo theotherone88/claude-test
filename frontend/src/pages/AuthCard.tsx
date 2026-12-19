@@ -9,7 +9,7 @@ export function AuthCard({ title, onSubmit, children }: {
   children: ReactNode
 }) {
   return (
-    <Center mih="100vh" p="md">
+    <Center p="md" style={{ flex: 1 }}>
       <Paper withBorder shadow="sm" radius="lg" p="xl" w="100%" maw={420}>
         <form onSubmit={onSubmit}>
           <Stack gap="md">

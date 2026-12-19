@@ -1,10 +1,11 @@
 import '@mantine/core/styles.css'
-import { MantineProvider } from '@mantine/core'
+import { Box, MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError, setUnauthorizedHandler } from './api/client'
+import { Footer } from './Footer'
 import { RequireAuth } from './RequireAuth'
 import './index.css'
 import { theme } from './theme'
@@ -33,6 +34,9 @@ createRoot(document.getElementById('root')!).render(
     <MantineProvider theme={theme} defaultColorScheme="auto">
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        {/* page content grows to fill the window, so the footer sits at the bottom of short pages */}
+        <Box mih="100vh" style={{ display: 'flex', flexDirection: 'column' }}>
+        <Box component="main" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -40,6 +44,9 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/profile" element={<RequireAuth>{(me) => <Profile me={me} />}</RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Box>
+        <Footer />
+        </Box>
       </BrowserRouter>
     </QueryClientProvider>
     </MantineProvider>
