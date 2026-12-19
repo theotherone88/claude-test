@@ -256,7 +256,7 @@ export interface components {
         };
         TransferResponse: {
             outgoing: components["schemas"]["TransactionResponse"];
-            incoming: components["schemas"]["TransactionResponse"];
+            toAccountNumber: string;
         };
         OpenAccountRequest: {
             /** @enum {string} */

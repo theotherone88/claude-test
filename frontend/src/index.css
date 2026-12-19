@@ -57,7 +57,7 @@ button {
 button:disabled { opacity: 0.6; cursor: default; }
 button.link { background: none; border: none; color: var(--accent); padding: 0; }
 
-input {
+input, select {
   font: inherit; width: 100%; margin-top: 0.25rem;
   padding: 0.5rem 0.6rem; border-radius: 8px;
   border: 1px solid var(--border); background: var(--bg); color: var(--text);
@@ -93,3 +93,7 @@ td.in { color: var(--in); }
 td.out { color: var(--out); }
 
 .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+
+.transfer { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; }
+.transfer label { display: grid; align-content: start; font-size: 0.9rem; }
+.transfer .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 1rem; }

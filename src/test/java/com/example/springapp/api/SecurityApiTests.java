@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -184,7 +185,12 @@ class SecurityApiTests {
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/transfers").session(alice).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(transferJson(aliceAccount, bobAccount)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.outgoing.accountNumber").value(aliceAccount))
+                .andExpect(jsonPath("$.toAccountNumber").value(bobAccount))
+                // nothing else about the recipient's account, above all not its balance
+                .andExpect(jsonPath("$.incoming").doesNotExist())
+                .andExpect(jsonPath("$.*", hasSize(2)));
 
         // admin-only endpoints
         mvc.perform(get("/api/customers").session(alice)).andExpect(status().isForbidden());

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api, type Account, type Customer } from '../api/client'
 import { useLogout } from '../auth'
 import { date, money } from '../format'
+import TransferForm from './TransferForm'
 
 const PAGE_SIZE = 10
 
@@ -52,6 +53,10 @@ export default function Dashboard({ me }: { me: Customer }) {
           ))}
         </div>
 
+        {current?.status === 'OPEN' && (
+          <TransferForm key={`transfer-${current.accountNumber}`} customerId={me.id}
+                        accounts={accounts.data!} from={current.accountNumber} />
+        )}
         {current && <Transactions key={current.accountNumber} account={current} />}
       </main>
     </>

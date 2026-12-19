@@ -96,7 +96,12 @@ class BankingApiTests {
                         .content(transferJson(alice, bob, "30.00")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.outgoing.type").value("TRANSFER_OUT"))
-                .andExpect(jsonPath("$.incoming.balanceAfter").value(30.00));
+                .andExpect(jsonPath("$.outgoing.balanceAfter").value(70.00))
+                .andExpect(jsonPath("$.toAccountNumber").value(bob))
+                .andExpect(jsonPath("$.incoming").doesNotExist());
+
+        mvc.perform(get("/api/accounts/{n}", bob))
+                .andExpect(jsonPath("$.balance").value(30.00));
 
         mvc.perform(get("/api/accounts/{n}", alice))
                 .andExpect(jsonPath("$.balance").value(70.00));
