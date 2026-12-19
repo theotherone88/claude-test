@@ -1,5 +1,7 @@
 package com.example.springapp.model;
 
+import com.example.springapp.exception.AccountClosedException;
+import com.example.springapp.exception.ConflictException;
 import com.example.springapp.exception.InsufficientFundsException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -62,6 +64,11 @@ public class Account {
     @Version
     private Long version;
 
+    /** Accounts are closed rather than deleted, so their transaction history is kept. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private AccountStatus status = AccountStatus.OPEN;
+
     protected Account() {
         // required by JPA
     }
@@ -106,13 +113,35 @@ public class Account {
         return new TransferResult(out, in);
     }
 
+    /** Closes the account. Only allowed once the balance is zero, so no money is stranded. */
+    public void close() {
+        requireOpen();
+        if (balance.signum() != 0) {
+            throw new ConflictException(
+                    "Account " + accountNumber + " still holds " + balance + " " + currency);
+        }
+        status = AccountStatus.CLOSED;
+    }
+
+    public boolean isOpen() {
+        return status == AccountStatus.OPEN;
+    }
+
+    private void requireOpen() {
+        if (!isOpen()) {
+            throw new AccountClosedException(accountNumber);
+        }
+    }
+
     private Transaction credit(TransactionType type, BigDecimal amount, String description) {
+        requireOpen();
         requirePositive(amount);
         balance = balance.add(amount);
         return record(type, amount, description);
     }
 
     private Transaction debit(TransactionType type, BigDecimal amount, String description) {
+        requireOpen();
         requirePositive(amount);
         if (balance.compareTo(amount) < 0) {
             throw new InsufficientFundsException(accountNumber);
@@ -142,4 +171,5 @@ public class Account {
     public List<Transaction> getTransactions() { return Collections.unmodifiableList(transactions); }
     public Instant getCreatedAt() { return createdAt; }
     public Long getVersion() { return version; }
+    public AccountStatus getStatus() { return status; }
 }

@@ -1,3 +1,7 @@
 spring:
   application:
     name: spring-app
+  data:
+    web:
+      pageable:
+        max-page-size: 100   # stop clients from requesting huge pages

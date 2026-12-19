@@ -74,12 +74,22 @@ public class AccountService {
         return from.transferTo(to, amount, description);
     }
 
+    @Transactional
+    public Account closeAccount(String accountNumber) {
+        Account account = getAccount(accountNumber);
+        account.close();
+        return account;
+    }
+
     public Account getAccount(String accountNumber) {
         return accounts.findByAccountNumber(accountNumber)
                 .orElseThrow(() -> new AccountNotFoundException(accountNumber));
     }
 
     public List<Account> getAccountsOf(Long customerId) {
+        if (!customers.existsById(customerId)) {
+            throw new CustomerNotFoundException(customerId);
+        }
         return accounts.findByOwnerId(customerId);
     }
 
