@@ -23,7 +23,7 @@ export default function Privacy() {
   const me = useMe()
 
   const content = (
-      <Container size="sm" py="xl">
+      <Container size="sm" py={{ base: 'lg', sm: 'xl' }}>
         <Title order={1} size="h2">Privacy policy</Title>
         <Text c="dimmed" size="sm" mt={4} mb="xl">Last updated {UPDATED}</Text>
 
@@ -87,6 +87,7 @@ export default function Privacy() {
           <Section title="Cookies">
             <Text>We only use the two cookies the site needs to work. There are no tracking, analytics or advertising cookies.</Text>
             <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+              <Table.ScrollContainer minWidth={460}>
               <Table verticalSpacing="xs" fz="sm">
                 <Table.Thead>
                   <Table.Tr><Table.Th>Cookie</Table.Th><Table.Th>What it is for</Table.Th><Table.Th>How long</Table.Th></Table.Tr>
@@ -104,6 +105,7 @@ export default function Privacy() {
                   </Table.Tr>
                 </Table.Tbody>
               </Table>
+              </Table.ScrollContainer>
             </Paper>
           </Section>
 

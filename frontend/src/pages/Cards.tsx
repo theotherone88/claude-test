@@ -22,7 +22,7 @@ export default function Cards() {
 
   return (
     <>
-      <Container size="md" py="xl">
+      <Container size="md" py={{ base: 'lg', sm: 'xl' }}>
         <Title order={1} size="h2" mb="xs">Cards</Title>
         <Text c="dimmed" size="sm" mb="lg">
           Every checking account comes with a debit card. Freeze a card you've misplaced; if it's gone for good,

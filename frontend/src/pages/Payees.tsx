@@ -13,7 +13,7 @@ export default function Payees() {
 
   return (
     <>
-      <Container size="md" py="xl">
+      <Container size="md" py={{ base: 'lg', sm: 'xl' }}>
         <Group justify="space-between" mb="lg">
           <Title order={1} size="h2">Saved payees</Title>
           <Button onClick={() => setAdding(true)}>Add payee</Button>
@@ -36,7 +36,7 @@ export default function Payees() {
                 <Table.Tr>
                   <Table.Th>Nickname</Table.Th>
                   <Table.Th>Account number</Table.Th>
-                  <Table.Th>Currency</Table.Th>
+                  <Table.Th visibleFrom="xs">Currency</Table.Th>
                   <Table.Th w={60} />
                 </Table.Tr>
               </Table.Thead>
@@ -48,7 +48,7 @@ export default function Payees() {
                       {!p.open && <Badge ml="xs" size="xs" variant="outline" color="gray">account closed</Badge>}
                     </Table.Td>
                     <Table.Td ff="monospace">{p.accountNumber}</Table.Td>
-                    <Table.Td>{p.currency}</Table.Td>
+                    <Table.Td visibleFrom="xs">{p.currency}</Table.Td>
                     <Table.Td ta="right">
                       <Tooltip label={`Remove ${p.nickname}`}>
                         <ActionIcon variant="subtle" color="red" aria-label={`Remove ${p.nickname}`}

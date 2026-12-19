@@ -25,15 +25,16 @@ export default function Insights() {
   const data = insights.data
 
   return (
-    <Container size="md" py="xl">
+    <Container size="md" py={{ base: 'lg', sm: 'xl' }}>
       <Group justify="space-between" mb="xs" wrap="wrap">
         <Title order={1} size="h2">Insights</Title>
-        <Group gap="sm">
+        <Group gap="sm" w={{ base: '100%', xs: 'auto' }} wrap="nowrap">
           {data && data.currencies.length > 1 && (
             <Select aria-label="Currency" size="xs" w={90} data={data.currencies} value={data.currency}
                     onChange={(c) => c && setCurrency(c)} allowDeselect={false} />
           )}
-          <SegmentedControl size="xs" data={PERIODS} value={months} onChange={setMonths} aria-label="Period" />
+          <SegmentedControl size="xs" data={PERIODS} value={months} onChange={setMonths} aria-label="Period"
+                            style={{ flex: '1 1 auto' }} />
         </Group>
       </Group>
       <Text c="dimmed" size="sm" mb="lg">

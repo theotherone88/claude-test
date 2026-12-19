@@ -48,3 +48,28 @@ TypeScript instead of the project's.
 - A 401 on any call clears the cached user, which sends the app back to the login page.
 
 Server state lives in TanStack Query; `src/auth.ts` holds the login, logout and current-user hooks.
+
+## Layout and navigation
+
+Logged-in pages are wrapped in `AppLayout`: the top bar (`TopBar.tsx`), the sidebar (`Sidebar.tsx`) and the
+page. The sidebar's links and the phone tab bar's tabs are both defined in `src/navItems.tsx`; a link without
+a `to` is a placeholder shown as "soon".
+
+## Mobile first
+
+The app is designed for phones first and widened from there. "Phone" means below Mantine's `sm`
+breakpoint (768px):
+
+- `MobileNav.tsx` shows a tab bar along the bottom (Accounts, Insights, Payees, Documents, More) and a
+  "More" sheet with the rest; the sidebar and the top bar's links are hidden.
+- Tables that do not fit get a phone version: transactions become a list with a sort menu.
+- Dialogs open as sheets from the bottom, and form fields use 16px text so iOS Safari does not zoom in.
+- The layout leaves room for the iPhone notch and home indicator (`viewport-fit=cover`, `safe-area-inset`).
+
+Use Mantine's responsive props (`w={{ base: '100%', sm: 300 }}`, `hiddenFrom` / `visibleFrom`) rather than
+fixed widths. Check every change at 375px wide (for example with the browser's device toolbar):
+
+- no sideways scrolling;
+- nothing hidden behind the tab bar;
+- tap targets of about 44px or more;
+- then check desktop as well.

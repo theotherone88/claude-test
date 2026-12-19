@@ -7,9 +7,17 @@ A small online banking demo. Customers can:
 - send money to their own accounts, to saved payees, to other customers by name or to any account number.
   Every transfer is confirmed in a dialog first, and payments to others have a daily limit;
 - save payees under a nickname of their own;
+- see insights: money in and out per month, balances over time and the payees they send most to;
+- manage their debit cards: freeze and unfreeze a card, report it lost and order a replacement;
+- upload documents (PDF, PNG, JPEG or WebP, up to 10 MB) such as payslips or contracts, and give each a
+  title, category, date and description; only the owner can see them;
 - edit their profile (name, address, occupation) and change their email and password, which needs the
   current password;
-- download PDF statements, for a whole period or for selected transactions only.
+- download PDF statements, for a whole period or for selected transactions only;
+- read the privacy policy and download everything stored about them as one JSON file (GDPR).
+
+The app is built mobile first. On phones a tab bar along the bottom replaces the sidebar and the header
+links, transactions show as a list, and dialogs open as sheets from the bottom of the screen.
 
 The repository holds two apps:
 
@@ -42,8 +50,8 @@ More detail on the frontend is in [frontend/README.md](frontend/README.md).
 ```
 src/main/java/com/example/springapp/
   api/          REST controllers, request/response DTOs, error handling
-  service/      business logic: accounts, transfers, customers, statements
-  model/        JPA entities (Customer, Account, Transaction, ...)
+  service/      business logic: accounts, transfers, cards, insights, documents, data export
+  model/        JPA entities (Customer, Account, Transaction, Card, CustomerDocument, ...)
   repository/   Spring Data repositories
   security/     login, CSRF, access checks, first-admin bootstrap
   pdf/          PDF statement rendering and the logo
@@ -126,6 +134,7 @@ Set these as environment variables (all optional):
 | `BANKAPP_SECURE_COOKIES` | `false` | Mark the session cookie `Secure`. Set to `true` when served over HTTPS. |
 | `BANKAPP_DAILY_TRANSFER_LIMIT` | `5000` | Most a customer may send to *other* customers per day, per currency. Moving money between their own accounts does not count. |
 | `BANKAPP_ADMIN_EMAIL`, `BANKAPP_ADMIN_PASSWORD` | not set | If both are set, an admin with these credentials is created at startup. |
+| `SPRING_SERVLET_MULTIPART_MAXFILESIZE` | `10MB` | Largest document a customer may upload. Raise `SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE` (`11MB`) with it. |
 | `BACKEND_URL` (frontend only) | `http://localhost:8080` in dev, `http://backend:8080` in Docker | Where the frontend forwards `/api`. |
 
 The daily limit starts over at midnight in the time zone set by `bankapp.statement.time-zone` (UTC by
@@ -133,6 +142,10 @@ default), the same zone used for dates on statements.
 
 Other settings, such as the session timeout and that time zone, are in
 [`application.yaml`](src/main/resources/application.yaml).
+
+Uploaded documents are stored in the database, so with the default in-memory H2 they are lost on every
+restart, like all other data. A real deployment would keep them in a persistent store (and scan them for
+viruses).
 
 ## Tests and checks
 
@@ -142,7 +155,8 @@ Backend tests, from the repo root:
 mvn test
 ```
 
-Frontend type check, lint and production build, from `frontend/`:
+Frontend type check, lint and production build, from `frontend/` (also check every UI change at phone
+width, 375px, as well as on desktop; see [frontend/README.md](frontend/README.md#mobile-first)):
 
 ```bash
 npm run lint

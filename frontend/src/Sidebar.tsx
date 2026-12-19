@@ -1,40 +1,14 @@
 import { Badge, Box, NavLink, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
-import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import {
-  CalendarIcon, CardIcon, CollapseIcon, HelpIcon, InsightsIcon, MessagesIcon, OverviewIcon, SavingsIcon, SettingsIcon,
-} from './icons'
-
-/** An item with {@code to} is a real page; the rest are placeholders. */
-type Item = { label: string; icon: ReactNode; to?: string }
-
-/** Items without a page behind them yet are marked "soon" and go nowhere. */
-const GROUPS: { title: string; items: Item[] }[] = [
-  {
-    title: 'Banking',
-    items: [
-      { label: 'Overview', icon: <OverviewIcon />, to: '/' },
-      { label: 'Insights', icon: <InsightsIcon />, to: '/insights' },
-      { label: 'Cards', icon: <CardIcon />, to: '/cards' },
-      { label: 'Savings goals', icon: <SavingsIcon /> },
-      { label: 'Scheduled payments', icon: <CalendarIcon /> },
-    ],
-  },
-  {
-    title: 'Support',
-    items: [
-      { label: 'Messages', icon: <MessagesIcon /> },
-      { label: 'Settings', icon: <SettingsIcon />, to: '/profile' },
-      { label: 'Help', icon: <HelpIcon /> },
-    ],
-  },
-]
+import { CollapseIcon } from './icons'
+import { SIDEBAR_GROUPS as GROUPS } from './navItems'
 
 const WIDTH = { open: 230, collapsed: 60 }
 
 /**
- * The navigation column on the left of every logged-in page. It can be collapsed to icons only;
+ * The navigation column on the left of every logged-in page, from tablet width up (phones get
+ * {@link MobileNav} instead). It can be collapsed to icons only;
  * the choice is remembered in this browser (localStorage).
  */
 export function Sidebar() {
@@ -42,7 +16,7 @@ export function Sidebar() {
   const { pathname } = useLocation()
 
   return (
-    <Box component="nav" aria-label="Sidebar" id="sidebar" w={collapsed ? WIDTH.collapsed : WIDTH.open}
+    <Box component="nav" aria-label="Sidebar" id="sidebar" visibleFrom="sm" w={collapsed ? WIDTH.collapsed : WIDTH.open}
          style={{
            flex: 'none',
            borderRight: '1px solid var(--mantine-color-default-border)',

@@ -68,7 +68,7 @@ export default function Profile({ me }: { me: Customer }) {
 
   return (
     <>
-      <Container size="sm" py="xl">
+      <Container size="sm" py={{ base: 'lg', sm: 'xl' }}>
         <Title order={1} size="h2" mb="lg">Your profile</Title>
         <Paper withBorder radius="lg" p="xl">
           <form onSubmit={submit}>

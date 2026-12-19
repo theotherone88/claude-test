@@ -21,7 +21,7 @@ export default function Documents() {
     && (!q || [d.title, d.description ?? '', d.filename].some((s) => s.toLowerCase().includes(q))))
 
   return (
-    <Container size="md" py="xl">
+    <Container size="md" py={{ base: 'lg', sm: 'xl' }}>
       <Title order={1} size="h2" mb={4}>Documents</Title>
       <Text c="dimmed" size="sm" mb="lg">
         Keep payslips, contracts, ID and other papers in one place. Only you can see them.
@@ -33,10 +33,12 @@ export default function Documents() {
         <Group justify="space-between" wrap="wrap">
           <Title order={2} size="h4">Your documents{documents.data ? ` (${documents.data.length})` : ''}</Title>
           {!!documents.data?.length && (
-            <Group gap="sm">
-              <TextInput type="search" placeholder="Search title, description, file…" aria-label="Search documents"
-                         w={260} value={search} onChange={(e) => setSearch(e.currentTarget.value)} />
-              <Select placeholder="All categories" aria-label="Filter by category" data={CATEGORIES} clearable w={170}
+            <Group gap="sm" w={{ base: '100%', sm: 'auto' }} wrap="nowrap">
+              <TextInput type="search" placeholder="Search…" aria-label="Search documents"
+                         w={{ base: 'auto', sm: 260 }} style={{ flex: '1 1 auto' }}
+                         value={search} onChange={(e) => setSearch(e.currentTarget.value)} />
+              <Select placeholder="All types" aria-label="Filter by category" data={CATEGORIES} clearable
+                      w={{ base: 165, sm: 170 }}
                       value={category} onChange={(v) => setCategory(v as DocumentCategory | null)} />
             </Group>
           )}
@@ -67,8 +69,9 @@ function DocumentCard({ document: d, onEdit, onDelete }: { document: Document; o
   const href = `/api/documents/${d.id}/content`
   return (
     <Paper withBorder radius="lg" p="md">
-      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
-        <Stack gap={4} style={{ minWidth: 0 }}>
+      {/* on phones the buttons drop below the text instead of squeezing it */}
+      <Group justify="space-between" align="flex-start" gap="sm">
+        <Stack gap={4} style={{ minWidth: 0, flex: '1 1 240px' }}>
           <Group gap="xs">
             <Text fw={600}>{d.title}</Text>
             <Badge size="sm" variant="light" color={cat.color}>{cat.label}</Badge>

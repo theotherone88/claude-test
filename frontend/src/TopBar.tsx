@@ -11,19 +11,22 @@ const NAV = [
   { to: '/profile', label: 'Profile' },
 ] as const
 
-/** The bar at the top of every logged-in page: logo, navigation, who is logged in, log out. */
+/**
+ * The bar at the top of every logged-in page: logo, navigation, who is logged in, log out. On phones it
+ * shows only the logo: the navigation is in the tab bar at the bottom (MobileNav).
+ */
 export function TopBar({ me }: { me: Customer }) {
   const logout = useLogout()
   const { pathname } = useLocation()
   return (
-    <Box component="header" px="lg" py="xs"
+    <Box component="header" px={{ base: 'md', sm: 'lg' }} py="xs" className="topbar"
          style={{
            background: 'var(--mantine-color-default)',
            borderBottom: '1px solid var(--mantine-color-default-border)',
          }}>
       <Group justify="space-between" gap="sm" wrap="wrap">
         <Brand />
-        <Group gap="lg" wrap="wrap">
+        <Group gap="lg" wrap="wrap" visibleFrom="sm">
           <Group component="nav" gap={4} wrap="nowrap">
             {NAV.map((n) => (
               <Button key={n.to} component={Link} to={n.to} size="compact-sm"

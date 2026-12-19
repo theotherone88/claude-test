@@ -1,5 +1,5 @@
 import {
-  Alert, Anchor, Badge, Button, Checkbox, Container, Group, Loader, Pagination, Paper, SimpleGrid,
+  Alert, Anchor, Badge, Box, Button, Checkbox, Container, Group, Loader, Pagination, Paper, Select, SimpleGrid,
   Stack, Table, Text, TextInput, Title, UnstyledButton,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
@@ -24,7 +24,7 @@ export default function Dashboard({ me }: { me: Customer }) {
   return (
     <>
 
-      <Container size="md" py="xl">
+      <Container size="md" py={{ base: 'lg', sm: 'xl' }}>
         <Title order={1} size="h2" mb="lg">Your accounts</Title>
         {accounts.isPending && <Loader size="sm" />}
         {accounts.isError && <Alert color="red" variant="light">{accounts.error.message}</Alert>}
@@ -87,6 +87,16 @@ const NEWEST_FIRST: Sort = { field: 'createdAt', dir: 'desc' }
 /** Same limit as the backend's StatementService.MAX_SELECTED. */
 const MAX_SELECTED = 500
 const NUM = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const
+
+/** On phones there are no column headers to tap, so the orders are offered in a menu. */
+const SORTS: { value: string; label: string }[] = [
+  { value: 'createdAt,desc', label: 'Newest first' },
+  { value: 'createdAt,asc', label: 'Oldest first' },
+  { value: 'amount,desc', label: 'Largest amount' },
+  { value: 'amount,asc', label: 'Smallest amount' },
+  { value: 'balanceAfter,desc', label: 'Highest balance' },
+  { value: 'balanceAfter,asc', label: 'Lowest balance' },
+]
 
 function Transactions({ account }: { account: Account }) {
   const [search, setSearch] = useState('')
@@ -158,11 +168,19 @@ function Transactions({ account }: { account: Account }) {
     <section>
       <Title order={2} size="h4" mt="xl" mb="sm">Transactions</Title>
       <Group mb="sm" justify="space-between" wrap="wrap">
-        <Group gap="sm">
+        <Group gap="sm" w={{ base: '100%', sm: 'auto' }}>
           <TextInput type="search" placeholder="Search descriptions…" aria-label="Search transactions by description"
-                     w={300} value={search} onChange={(e) => { firstPage(); setSearch(e.currentTarget.value) }}
+                     w={{ base: 'auto', sm: 300 }} style={{ flex: '1 1 150px' }} value={search} onChange={(e) => { firstPage(); setSearch(e.currentTarget.value) }}
                      rightSection={txs.isFetching && q ? <Loader size={14} /> : null} />
-          {(search || sort !== NEWEST_FIRST) && (
+          <Select hiddenFrom="sm" aria-label="Order" data={SORTS} value={`${sort.field},${sort.dir}`} w={170} style={{ flex: 'none' }}
+                  allowDeselect={false} comboboxProps={{ position: 'bottom-end', width: 180 }}
+                  onChange={(v) => {
+                    if (!v) return
+                    const [field, dir] = v.split(',') as [SortField, Sort['dir']]
+                    firstPage()
+                    setSort({ field, dir })
+                  }} />
+          {(search || sort.field !== NEWEST_FIRST.field || sort.dir !== NEWEST_FIRST.dir) && (
             <Button variant="subtle" size="compact-sm" onClick={() => { firstPage(); setSearch(''); setSort(NEWEST_FIRST) }}>
               Reset
             </Button>
@@ -183,7 +201,36 @@ function Transactions({ account }: { account: Account }) {
       {txs.isError && <Alert color="red" variant="light">{txs.error.message}</Alert>}
       {txs.data && (
         <Stack gap="md">
-          <Paper withBorder radius="lg" style={{ overflow: 'hidden' }}>
+          {/* phones: a list, each row ticks the transaction for the PDF */}
+          <Paper withBorder radius="lg" hiddenFrom="sm" style={{ overflow: 'hidden' }}>
+            {txs.data.content.length === 0 && (
+              <Text c="dimmed" size="sm" ta="center" py="lg">
+                {q ? <>No transactions match “{q}”.</> : 'No transactions yet.'}
+              </Text>
+            )}
+            {txs.data.content.map((t) => {
+              const out = t.type === 'WITHDRAWAL' || t.type === 'TRANSFER_OUT'
+              const picked = selected.has(t.id)
+              return (
+                <label key={t.id} className="tx-row" data-picked={picked || undefined}>
+                  <Checkbox checked={picked} onChange={(e) => toggle([t.id], e.currentTarget.checked)}
+                            aria-label={`Select ${t.description || t.type.toLowerCase()} on ${date(t.createdAt)}`} />
+                  <Box style={{ flex: 1, minWidth: 0 }}>
+                    <Text fw={500} truncate>
+                      {t.description || <Text span tt="capitalize" inherit>{t.type.toLowerCase().replace('_', ' ')}</Text>}
+                    </Text>
+                    <Text size="xs" c="dimmed">{date(t.createdAt)}</Text>
+                  </Box>
+                  <Box ta="right" style={{ flex: 'none' }}>
+                    <Text fw={600} c={out ? 'red' : 'teal'} style={NUM}>{money(out ? -t.amount : t.amount, account.currency)}</Text>
+                    <Text size="xs" c="dimmed" style={NUM}>{money(t.balanceAfter, account.currency)}</Text>
+                  </Box>
+                </label>
+              )
+            })}
+          </Paper>
+
+          <Paper withBorder radius="lg" visibleFrom="sm" style={{ overflow: 'hidden' }}>
             <Table.ScrollContainer minWidth={560}>
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
@@ -239,7 +286,7 @@ function Transactions({ account }: { account: Account }) {
           {txs.data.totalPages > 1 && (
             <Group justify="center">
               <Pagination total={txs.data.totalPages} value={page + 1} onChange={(p) => setPage(p - 1)}
-                          size="sm" getControlProps={(c) => ({
+                          size="sm" siblings={0} boundaries={1} getControlProps={(c) => ({
                             'aria-label': c === 'previous' ? 'Newer' : c === 'next' ? 'Older' : undefined,
                           })} />
             </Group>

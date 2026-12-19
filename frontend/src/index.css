@@ -44,3 +44,61 @@ body { margin: 0; }
   border-color: var(--mantine-primary-color-filled);
   background-color: var(--mantine-primary-color-light);
 }
+
+/* ---- phones (below Mantine's "sm", 768px) ---- */
+
+/* anchors and focused fields scroll clear of the sticky header */
+html { scroll-padding-top: 72px; }
+
+/* the header stays in view, so the logo and any page action are always reachable */
+.topbar { position: sticky; top: 0; z-index: 100; padding-top: max(var(--mantine-spacing-xs), env(safe-area-inset-top)); }
+
+/* the tab bar along the bottom of the screen */
+.tabbar {
+  position: fixed; inset: auto 0 0 0; z-index: 150;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);   /* clear of the iPhone home indicator */
+  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.tabbar-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 58px; font-size: 11px; font-weight: 500; line-height: 1;
+  color: var(--mantine-color-dimmed); -webkit-tap-highlight-color: transparent;
+}
+.tabbar-item[data-active] { color: var(--mantine-primary-color-filled); font-weight: 700; }
+.tabbar-item:active { background: var(--mantine-color-default-hover); }
+/* the "More" sheet: as tall as its content, never the whole screen */
+.sheet {
+  flex: 0 0 auto !important; width: 100%; height: auto; max-height: 90dvh;
+  padding-bottom: env(safe-area-inset-bottom); border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+}
+.sheet-link { border-radius: var(--mantine-radius-md); min-height: 48px; }
+
+/* one transaction per row in the phone list */
+.tx-row {
+  display: flex; align-items: center; gap: var(--mantine-spacing-sm);
+  padding: 12px var(--mantine-spacing-md); cursor: pointer;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.tx-row:first-child { border-top: 0; }
+.tx-row[data-picked] { background: var(--mantine-primary-color-light); }
+
+@media (max-width: 47.99em) {
+  /* room below the page for the tab bar */
+  body:has(.tabbar) { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  /* and the full-height page shell ends where the tab bar starts, so the footer is never under it */
+  body:has(.tabbar) #root > div { min-height: calc(100dvh - 58px - env(safe-area-inset-bottom)) !important; }
+
+  /* 16px text in fields: iOS Safari zooms the page in on anything smaller */
+  .mantine-Input-input { font-size: 16px; }
+
+  /* dialogs become sheets sliding up from the bottom, where the thumb is */
+  .mantine-Modal-inner:not(.mantine-Drawer-inner) { padding: 0 !important; align-items: flex-end !important; }
+  .mantine-Modal-content:not(.mantine-Drawer-content) {
+    flex: 0 0 100% !important; max-width: 100%; max-height: 92dvh !important;
+    border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
