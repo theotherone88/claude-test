@@ -125,6 +125,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transfers/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recipients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -215,6 +231,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/{accountNumber}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a PDF of selected transactions of this account
+         * @description Lists only the given transactions, newest first, with money in, money out and net. At most 500 ids.
+         */
+        get: operations["selectionStatement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -224,6 +260,11 @@ export interface components {
             lastName: string;
             /** Format: email */
             email: string;
+            street?: string;
+            postalCode?: string;
+            city?: string;
+            country?: string;
+            occupation?: string;
         };
         CustomerResponse: {
             /** Format: int64 */
@@ -235,6 +276,11 @@ export interface components {
             role: "CUSTOMER" | "ADMIN";
             /** Format: date-time */
             createdAt: string;
+            street: string | null;
+            postalCode: string | null;
+            city: string | null;
+            country: string | null;
+            occupation: string | null;
         };
         TransferRequest: {
             fromAccountNumber: string;
@@ -290,6 +336,14 @@ export interface components {
         MoneyRequest: {
             amount: number;
             description?: string;
+        };
+        RecipientResponse: {
+            accountNumber: string;
+            /** @enum {string} */
+            type: "CHECKING" | "SAVINGS";
+            currency: string;
+            firstName: string;
+            lastName: string;
         };
         PageResponseCustomerResponse: {
             content: components["schemas"]["CustomerResponse"][];
@@ -580,6 +634,26 @@ export interface operations {
             };
         };
     };
+    recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientResponse"][];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -721,6 +795,8 @@ export interface operations {
     statement_1: {
         parameters: {
             query?: {
+                /** @description Only entries whose description contains this text (case ignored) */
+                q?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -744,6 +820,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PageResponseTransactionResponse"];
                 };
+            };
+        };
+    };
+    selectionStatement: {
+        parameters: {
+            query: {
+                /**
+                 * @description Ids of the transactions to include
+                 * @example 12,15,18
+                 */
+                ids: number[];
+            };
+            header?: never;
+            path: {
+                accountNumber: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The statement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description No ids, too many, or an id that is not in this account */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

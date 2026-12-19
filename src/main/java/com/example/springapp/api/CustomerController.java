@@ -84,7 +84,7 @@ public class CustomerController {
     @PutMapping("/{id}")
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody CustomerRequest req) {
         access.requireCustomer(id);
-        return CustomerResponse.from(customerService.update(id, req.firstName(), req.lastName(), req.email()));
+        return CustomerResponse.from(customerService.update(id, req.firstName(), req.lastName(), req.email(), req.profile()));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

@@ -12,7 +12,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -63,6 +65,48 @@ class BankingApiTests {
     }
 
     @Test
+    void customersHaveAnOptionalAddressAndOccupation() throws Exception {
+        long id = createCustomer("Alice", "alice@example.com");
+
+        // nothing yet after sign-up
+        mvc.perform(get("/api/customers/{id}", id))
+                .andExpect(jsonPath("$.street").value(nullValue()))
+                .andExpect(jsonPath("$.occupation").value(nullValue()));
+
+        mvc.perform(put("/api/customers/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Alice","lastName":"Smith","email":"alice@example.com",
+                                 "street":"  Hauptstraße 1 ","postalCode":"10115","city":"Berlin",
+                                 "country":"Germany","occupation":"Nurse"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.street").value("Hauptstraße 1"));
+
+        mvc.perform(get("/api/customers/{id}", id))
+                .andExpect(jsonPath("$.street").value("Hauptstraße 1"))
+                .andExpect(jsonPath("$.postalCode").value("10115"))
+                .andExpect(jsonPath("$.city").value("Berlin"))
+                .andExpect(jsonPath("$.country").value("Germany"))
+                .andExpect(jsonPath("$.occupation").value("Nurse"));
+
+        // blank means "not given"; a field left out is cleared, as PUT replaces the whole record
+        mvc.perform(put("/api/customers/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Alice","lastName":"Smith","email":"alice@example.com",
+                                 "city":"Hamburg","occupation":"   "}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value("Hamburg"))
+                .andExpect(jsonPath("$.street").value(nullValue()))
+                .andExpect(jsonPath("$.occupation").value(nullValue()));
+
+        mvc.perform(put("/api/customers/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Alice","lastName":"Smith","email":"alice@example.com",
+                                 "postalCode":"%s"}""".formatted("1".repeat(21))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.postalCode").exists());
+    }
+
+    @Test
     void duplicateEmailIsConflict() throws Exception {
         createCustomer("Alice", "alice@example.com");
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
@@ -109,6 +153,51 @@ class BankingApiTests {
         mvc.perform(get("/api/accounts/{n}/transactions", alice))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)));
+    }
+
+    @Test
+    void transactionsCanBeSearchedByDescriptionAndSorted() throws Exception {
+        String account = openAccount(createCustomer("Alice", "alice@example.com"));
+        book(account, "deposits", "100.00", "Salary May");             // balance 100
+        book(account, "withdrawals", "30.00", "Groceries REWE");       // 70
+        book(account, "withdrawals", "5.00", "groceries 50% off");     // 65
+        book(account, "deposits", "20.00", "Refund");                  // 85
+
+        // default: newest first
+        mvc.perform(get("/api/accounts/{n}/transactions", account))
+                .andExpect(jsonPath("$.content[*].description").value(
+                        contains("Refund", "groceries 50% off", "Groceries REWE", "Salary May")));
+
+        // search ignores case and keeps the order
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("q", " GROCER "))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].description").value(contains("groceries 50% off", "Groceries REWE")));
+
+        // % and _ are plain characters, not LIKE wildcards
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("q", "%"))
+                .andExpect(jsonPath("$.content[*].description").value(contains("groceries 50% off")));
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("q", "nothing like this"))
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        // each sortable column, both directions
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("sort", "createdAt,asc"))
+                .andExpect(jsonPath("$.content[0].description").value("Salary May"));
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("sort", "amount,asc"))
+                .andExpect(jsonPath("$.content[*].amount").value(contains(5.0, 20.0, 30.0, 100.0)));
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("sort", "amount,desc"))
+                .andExpect(jsonPath("$.content[*].amount").value(contains(100.0, 30.0, 20.0, 5.0)));
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("sort", "balanceAfter,desc"))
+                .andExpect(jsonPath("$.content[*].balanceAfter").value(contains(100.0, 85.0, 70.0, 65.0)));
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("sort", "balanceAfter,asc"))
+                .andExpect(jsonPath("$.content[*].balanceAfter").value(contains(65.0, 70.0, 85.0, 100.0)));
+
+        // search and sort together
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("q", "groceries").param("sort", "amount,asc"))
+                .andExpect(jsonPath("$.content[*].amount").value(contains(5.0, 30.0)));
+
+        // nothing else can be sorted by, e.g. data of the account's owner
+        mvc.perform(get("/api/accounts/{n}/transactions", account).param("sort", "account.owner.email,asc"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -165,6 +254,13 @@ class BankingApiTests {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.accountNumber");
+    }
+
+    private void book(String account, String kind, String amount, String description) throws Exception {
+        mvc.perform(post("/api/accounts/{n}/" + kind, account).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amount":%s,"description":"%s"}""".formatted(amount, description)))
+                .andExpect(status().isCreated());
     }
 
     private static String customerJson(String firstName, String email) {

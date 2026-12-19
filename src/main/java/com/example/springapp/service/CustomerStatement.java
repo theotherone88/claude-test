@@ -19,17 +19,25 @@ import java.util.Map;
  * Everything printed on a customer's statement, read inside one transaction so the
  * PDF can be rendered afterwards without touching JPA entities.
  *
- * @param from first day of the period (inclusive)
- * @param to   last day of the period (inclusive)
+ * @param address   the customer's postal address as printed lines (street, postal code and city, country),
+ *                  only the parts they gave; empty if none
+ * @param occupation null if not given
+ * @param from      first day of the period (inclusive)
+ * @param to        last day of the period (inclusive)
+ * @param selection true if this lists only transactions the customer picked, not a whole period:
+ *                  then opening and closing balances mean nothing and are not printed
  */
 public record CustomerStatement(Long customerId,
                                 String customerName,
                                 String email,
+                                List<String> address,
+                                String occupation,
                                 LocalDate from,
                                 LocalDate to,
                                 ZoneId zone,
                                 Instant generatedAt,
-                                List<AccountSection> accounts) {
+                                List<AccountSection> accounts,
+                                boolean selection) {
 
     public record AccountSection(String accountNumber,
                                  AccountType type,

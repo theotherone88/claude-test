@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
+import { Brand } from '../brand'
 
 const FIELDS = [
   { name: 'firstName', label: 'First name', type: 'text', autoComplete: 'given-name' },
@@ -30,6 +31,7 @@ export default function Register() {
   return (
     <main className="auth">
       <form className="card" onSubmit={submit}>
+        <Brand size={40} />
         <h1>Create an account</h1>
         {FIELDS.map((f) => (
           <label key={f.name}>

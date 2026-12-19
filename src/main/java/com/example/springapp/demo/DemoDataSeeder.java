@@ -3,6 +3,7 @@ package com.example.springapp.demo;
 import com.example.springapp.model.Account;
 import com.example.springapp.model.AccountType;
 import com.example.springapp.model.Customer;
+import com.example.springapp.model.CustomerProfile;
 import com.example.springapp.model.Role;
 import com.example.springapp.model.Transaction;
 import com.example.springapp.model.TransferResult;
@@ -44,8 +45,8 @@ import java.util.Random;
 public class DemoDataSeeder implements ApplicationRunner {
 
     /** Shared password of every demo login. */
-    public static final String PASSWORD = "demo-password";
-    public static final String MARIA = "maria@bank.demo";
+    public static final String PASSWORD = "pass";
+    public static final String WALDI = "waldi@bank.demo";
     public static final String JONAS = "jonas@bank.demo";
     public static final String LENA = "lena@bank.demo";
     public static final String ADMIN = "admin@bank.demo";
@@ -67,14 +68,14 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (customers.emailTaken(MARIA)) {
+        if (customers.emailTaken(WALDI)) {
             log.info("Demo data already present, nothing to seed");
             return;
         }
         LocalDate start = LocalDate.now(ZoneOffset.UTC).minusDays(HISTORY_DAYS);
         new Script(start).play();
         log.info("Demo data loaded: logins {}, {}, {} (customers) and {} (admin), password '{}'",
-                MARIA, JONAS, LENA, ADMIN, PASSWORD);
+                WALDI, JONAS, LENA, ADMIN, PASSWORD);
     }
 
     /** Builds the timeline for all customers, then books it in chronological order. */
@@ -89,10 +90,13 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
 
         void play() {
-            Customer maria = customer("Maria", "Schneider", MARIA, Role.CUSTOMER);
-            Customer jonas = customer("Jonas", "Weber", JONAS, Role.CUSTOMER);
-            Customer lena = customer("Lena", "Fischer", LENA, Role.CUSTOMER);
-            customer("Bank", "Admin", ADMIN, Role.ADMIN);
+            Customer maria = customer("Maria", "Schneider", WALDI, Role.CUSTOMER,
+                    new CustomerProfile("Lindenstraße 12", "10969", "Berlin", "Germany", "Street Cleaner"));
+            Customer jonas = customer("Jonas", "Weber", JONAS, Role.CUSTOMER,
+                    new CustomerProfile("Oranienstraße 41", "10999", "Berlin", "Germany", "Graphic designer"));
+            Customer lena = customer("Lena", "Fischer", LENA, Role.CUSTOMER,
+                    new CustomerProfile(null, null, "Potsdam", "Germany", "Student"));
+            customer("Bank", "Admin", ADMIN, Role.ADMIN, CustomerProfile.EMPTY);
 
             String mariaChecking = account(maria, AccountType.CHECKING);
             String mariaSavings = account(maria, AccountType.SAVINGS);
@@ -157,8 +161,9 @@ public class DemoDataSeeder implements ApplicationRunner {
 
         // ---- set-up (dated before the first booking) ----
 
-        private Customer customer(String first, String last, String email, Role role) {
+        private Customer customer(String first, String last, String email, Role role, CustomerProfile profile) {
             Customer c = customers.create(first, last, email, PASSWORD, role);
+            c.setProfile(profile); // made-up addresses
             em.flush();
             backdate("customers", c.getId(), start.minusDays(1).atTime(9, 0));
             return c;

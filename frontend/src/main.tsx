@@ -7,6 +7,7 @@ import { RequireAuth } from './RequireAuth'
 import './index.css'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import Profile from './pages/Profile'
 import Register from './pages/Register'
 
 const queryClient = new QueryClient({
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/" element={<RequireAuth>{(me) => <Dashboard me={me} />}</RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth>{(me) => <Profile me={me} />}</RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

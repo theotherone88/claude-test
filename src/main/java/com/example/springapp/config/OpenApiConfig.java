@@ -15,7 +15,7 @@ public class OpenApiConfig {
     @Bean
     OpenAPI bankAppOpenApi() {
         return new OpenAPI().info(new Info()
-                .title("Bank App API")
+                .title("The Bank of Milk Snatcher Thatcher API")
                 .version("1.0.0")
                 .description("Customers, accounts, deposits/withdrawals, transactions and transfers."));
     }

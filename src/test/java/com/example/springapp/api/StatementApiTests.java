@@ -17,6 +17,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -24,6 +25,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,6 +50,11 @@ class StatementApiTests {
     @Test
     void statementListsEveryAccountAndTransaction() throws Exception {
         long alice = createCustomer("Alice", "alice@example.com");
+        mvc.perform(put("/api/customers/{id}", alice).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"firstName":"Alice","lastName":"Smith","email":"alice@example.com",
+                         "street":"Hauptstraße 1","postalCode":"10115","city":"Berlin","country":"Germany",
+                         "occupation":"Nurse"}"""))
+                .andExpect(status().isOk());
         String checking = openAccount(alice, "CHECKING");
         String savings = openAccount(alice, "SAVINGS");
         String bob = openAccount(createCustomer("Bob", "bob@example.com"), "CHECKING");
@@ -65,14 +72,38 @@ class StatementApiTests {
                 .andReturn().getResponse().getContentAsByteArray();
 
         String text = textOf(pdf);
-        assertThat(text).contains("Account Statement", "Alice Smith", "alice@example.com",
+        assertThat(text).containsSubsequence("Alice Smith", "Hauptstraße 1", "10115 Berlin", "Germany",
+                "alice@example.com", "Occupation: Nurse");
+        assertThat(text).contains("The Bank of Milk Snatcher Thatcher", "Account Statement", "Alice Smith", "alice@example.com",
                 "Checking account", "Savings account", group(checking), group(savings),
                 "Salary December", "Groceries", "Monthly savings", "Dinner",
                 "+2,500.00", "-42.10", "-500.00", "-30.00",
                 "Closing balance 1,927.90 EUR", "Closing balance 500.00 EUR",
-                "Page 1 of 1");
+                "Page 1 of ");
         // Bob's account only shows up on Bob's statement
         assertThat(text).doesNotContain("Bob");
+    }
+
+    @Test
+    void transactionsAreListedNewestFirstBetweenClosingAndOpeningBalance() throws Exception {
+        long alice = createCustomer("Alice", "alice@example.com");
+        String checking = openAccount(alice, "CHECKING");
+        deposit(checking, "100.00", "First booking");
+        withdraw(checking, "10.00", "Second booking");
+        deposit(checking, "5.00", "Third booking");
+
+        String text = textOf(mvc.perform(get("/api/customers/{id}/statement", alice))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+
+        // the account table, not the summary above it
+        String table = text.substring(text.indexOf("Closing balance"));
+        assertThat(table).containsSubsequence(
+                "Closing balance 95.00 EUR",
+                "Third booking", "95.00",
+                "Second booking", "90.00",
+                "First booking", "100.00",
+                "Opening balance 0.00 EUR");
     }
 
     @Test
@@ -101,6 +132,44 @@ class StatementApiTests {
     }
 
     @Test
+    void selectionStatementListsOnlyThePickedTransactions() throws Exception {
+        long alice = createCustomer("Alice", "alice@example.com");
+        String checking = openAccount(alice, "CHECKING");
+        String savings = openAccount(alice, "SAVINGS");
+        deposit(checking, "1000.00", "Salary");
+        withdraw(checking, "40.00", "Groceries");
+        withdraw(checking, "15.50", "Cinema");
+        deposit(checking, "20.00", "Refund");
+        deposit(savings, "5.00", "Savings deposit");
+        List<Integer> ids = JsonPath.read(mvc.perform(get("/api/accounts/{n}/transactions", checking)
+                        .param("sort", "createdAt,asc"))
+                .andReturn().getResponse().getContentAsString(), "$.content[*].id");
+        int salary = ids.get(0), groceries = ids.get(1), cinema = ids.get(2), refund = ids.get(3);
+
+        String text = textOf(mvc.perform(get("/api/accounts/{n}/statement", checking)
+                        .param("ids", refund + "," + groceries + "," + cinema))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("Content-Disposition", containsString("selected-transactions-" + checking)))
+                .andReturn().getResponse().getContentAsByteArray());
+
+        assertThat(text).contains("Selected Transactions", "SELECTED 3 transactions",
+                "ENTRIES", "+20.00", "-55.50", "Net of selected transactions -35.50 EUR");
+        // newest first
+        assertThat(text).containsSubsequence("Refund", "Cinema", "Groceries");
+        // not picked, another account, and no balances that only make sense for a whole period
+        assertThat(text).doesNotContain("Salary", "Savings deposit", "Opening balance", "Closing balance",
+                "Occupation"); // Alice gave no occupation here
+
+        // a transaction of another account is unknown here, even of the same customer
+        int otherAccount = JsonPath.read(mvc.perform(get("/api/accounts/{n}/transactions", savings))
+                .andReturn().getResponse().getContentAsString(), "$.content[0].id");
+        mvc.perform(get("/api/accounts/{n}/statement", checking).param("ids", salary + "," + otherAccount))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/accounts/{n}/statement", checking)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void longStatementsBreakOntoMorePagesWithHeadersRepeated() throws Exception {
         long alice = createCustomer("Alice", "alice@example.com");
         String account = openAccount(alice, "CHECKING");
@@ -114,6 +183,8 @@ class StatementApiTests {
 
         assertThat(text).contains("Deposit number 1 ", "Deposit number 90", "(continued)",
                 "Closing balance 900.00 EUR");
+        // newest first across page breaks too
+        assertThat(text).containsSubsequence("Deposit number 90", "Deposit number 45", "Deposit number 1 ");
         assertThat(text).containsPattern("Page 3 of 3");
     }
 

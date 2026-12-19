@@ -43,6 +43,22 @@ public class Customer {
     @Column(nullable = false, length = 20)
     private Role role = Role.CUSTOMER;
 
+    // postal address and occupation: optional, filled in by the customer after sign-up
+    @Column(length = 200)
+    private String street;
+
+    @Column(length = 20)
+    private String postalCode;
+
+    @Column(length = 100)
+    private String city;
+
+    @Column(length = 100)
+    private String country;
+
+    @Column(length = 100)
+    private String occupation;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -81,8 +97,26 @@ public class Customer {
     public List<Account> getAccounts() { return Collections.unmodifiableList(accounts); }
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
+    public String getStreet() { return street; }
+    public String getPostalCode() { return postalCode; }
+    public String getCity() { return city; }
+    public String getCountry() { return country; }
+    public String getOccupation() { return occupation; }
 
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
+
+    /** Sets address and occupation together; blank values are stored as null (not given). */
+    public void setProfile(CustomerProfile profile) {
+        this.street = blankToNull(profile.street());
+        this.postalCode = blankToNull(profile.postalCode());
+        this.city = blankToNull(profile.city());
+        this.country = blankToNull(profile.country());
+        this.occupation = blankToNull(profile.occupation());
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.strip();
+    }
 }

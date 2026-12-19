@@ -30,7 +30,8 @@ import java.util.Locale;
 
 /**
  * Renders a {@link CustomerStatement} as an A4 PDF: a branded header, the customer and period,
- * a summary of all accounts, then one table per account with opening and closing balance,
+ * a summary of all accounts, then one table per account, newest transaction first, between the
+ * closing balance at the top and the opening balance at the bottom,
  * followed by a pie chart of where that account's money went.
  * Tables continue across pages with their header repeated; every page gets a "Page x of y" footer.
  * <p>
@@ -52,6 +53,8 @@ public class StatementPdfRenderer {
     }
 
     // ---- look ----
+
+    static final String BANK_NAME = "The Bank of Milk Snatcher Thatcher";
 
     private static final Color NAVY = new Color(0x1B, 0x2A, 0x47);
     private static final Color ACCENT = new Color(0x2F, 0x80, 0xED);
@@ -141,11 +144,16 @@ public class StatementPdfRenderer {
             footers();
         }
 
+        /** "Account Statement", or "Selected Transactions" for a statement of picked transactions only. */
+        private String docTitle() {
+            return st.selection() ? "Selected Transactions" : "Account Statement";
+        }
+
         private void metadata() {
             PDDocumentInformation info = doc.getDocumentInformation();
-            info.setTitle("Account statement " + st.from() + " to " + st.to() + " - " + st.customerName());
-            info.setAuthor("Bank App");
-            info.setCreator("Bank App statement service");
+            info.setTitle(docTitle() + " " + st.from() + " to " + st.to() + " - " + st.customerName());
+            info.setAuthor(BANK_NAME);
+            info.setCreator(BANK_NAME + " statement service");
             info.setCreationDate(GregorianCalendar.from(st.generatedAt().atZone(st.zone())));
         }
 
@@ -161,9 +169,14 @@ public class StatementPdfRenderer {
                 float h = 92;
                 rect(0, top - h, PAGE.getWidth(), h, NAVY);
                 rect(0, top - h, PAGE.getWidth(), 3, ACCENT);
-                text(bold, 20, Color.WHITE, LEFT, top - 46, "Bank App");
-                text(regular, 9, ON_NAVY_MUTED, LEFT, top - 62, "Personal banking");
-                textRight(bold, 15, Color.WHITE, RIGHT, top - 44, "Account Statement");
+                logo(LEFT, top - 22, 48);
+                // up to 20 pt, smaller if a long name would run into "Account Statement" on the right
+                float nameX = LEFT + 60;
+                float room = RIGHT - width(bold, 15, docTitle()) - 24 - nameX;
+                float nameSize = Math.min(20, 20 * room / width(bold, 20, BANK_NAME));
+                text(bold, nameSize, Color.WHITE, nameX, top - 46, BANK_NAME);
+                text(regular, 9, ON_NAVY_MUTED, LEFT + 60, top - 62, "Personal banking");
+                textRight(bold, 15, Color.WHITE, RIGHT, top - 44, docTitle());
                 textRight(regular, 9, ON_NAVY_MUTED, RIGHT, top - 60,
                         day.format(st.from()) + "  -  " + day.format(st.to()));
                 y = top - h - 34;
@@ -171,9 +184,10 @@ public class StatementPdfRenderer {
                 float h = 38;
                 rect(0, top - h, PAGE.getWidth(), h, NAVY);
                 rect(0, top - h, PAGE.getWidth(), 2, ACCENT);
-                text(bold, 11, Color.WHITE, LEFT, top - 24, "Bank App");
+                logo(LEFT, top - 7, 24);
+                text(bold, 11, Color.WHITE, LEFT + 32, top - 23, BANK_NAME);
                 textRight(regular, 9, ON_NAVY_MUTED, RIGHT, top - 24,
-                        "Account Statement  \u00B7  " + st.customerName());
+                        docTitle() + "  \u00B7  " + st.customerName());
                 y = top - h - 28;
             }
         }
@@ -206,16 +220,41 @@ public class StatementPdfRenderer {
             float top = y;
             label(LEFT, top, "STATEMENT FOR");
             text(bold, 15, INK, LEFT, top - 20, st.customerName());
-            text(regular, 9.5f, MUTED, LEFT, top - 35, st.email());
-            text(regular, 9.5f, MUTED, LEFT, top - 49, "Customer #" + st.customerId());
+            // address as on a letter, then the contact and customer details
+            float line = top - 35;
+            for (String addressLine : st.address()) {
+                text(regular, 9.5f, INK, LEFT, line, addressLine);
+                line -= 14;
+            }
+            if (!st.address().isEmpty()) line -= 4;
+            text(regular, 9.5f, MUTED, LEFT, line, st.email());
+            line -= 14;
+            text(regular, 9.5f, MUTED, LEFT, line, "Customer #" + st.customerId());
+            if (st.occupation() != null) {
+                line -= 14;
+                text(regular, 9.5f, MUTED, LEFT, line, "Occupation: " + st.occupation());
+            }
+            float leftBottom = line;
 
             float col = LEFT + WIDTH * 0.62f;
-            label(col, top, "STATEMENT PERIOD");
+            label(col, top, st.selection() ? "TRANSACTION DATES" : "STATEMENT PERIOD");
             text(bold, 10, INK, col, top - 17, day.format(st.from()) + "  -  " + day.format(st.to()));
-            label(col, top - 36, "ACCOUNTS");
-            text(bold, 10, INK, col, top - 53, String.valueOf(st.accounts().size()));
+            if (st.selection()) {
+                int n = st.accounts().stream().mapToInt(a -> a.lines().size()).sum();
+                label(col, top - 36, "SELECTED");
+                text(bold, 10, INK, col, top - 53, n + (n == 1 ? " transaction" : " transactions"));
+            } else {
+                label(col, top - 36, "ACCOUNTS");
+                text(bold, 10, INK, col, top - 53, String.valueOf(st.accounts().size()));
+            }
 
-            y = top - 80;
+            // below whichever column is longer
+            y = Math.min(top - 80, leftBottom - 31);
+            if (st.selection()) {
+                text(italic, 8.5f, MUTED, LEFT, y + 8,
+                        "Only the transactions you selected. Balance is the account balance right after each one.");
+                y -= 12;
+            }
         }
 
         private void summary() throws IOException {
@@ -225,13 +264,16 @@ public class StatementPdfRenderer {
                 y -= 34;
                 return;
             }
-            headerRow(SUM_COLS, new String[]{"ACCOUNT", "TYPE", "OPENING", "MONEY IN", "MONEY OUT", "CLOSING"},
-                    new boolean[]{false, false, true, true, true, true});
+            // a selection has no opening or closing balance: count and net instead
+            String[] names = st.selection()
+                    ? new String[]{"ACCOUNT", "TYPE", "ENTRIES", "MONEY IN", "MONEY OUT", "NET"}
+                    : new String[]{"ACCOUNT", "TYPE", "OPENING", "MONEY IN", "MONEY OUT", "CLOSING"};
+            boolean[] right = {false, false, true, true, true, true};
+            headerRow(SUM_COLS, names, right);
             int i = 0;
             for (AccountSection a : st.accounts()) {
                 if (ensure(ROW_H)) {
-                    headerRow(SUM_COLS, new String[]{"ACCOUNT", "TYPE", "OPENING", "MONEY IN", "MONEY OUT", "CLOSING"},
-                            new boolean[]{false, false, true, true, true, true});
+                    headerRow(SUM_COLS, names, right);
                 }
                 if (i++ % 2 == 1) rect(LEFT, y - ROW_H, WIDTH, ROW_H, STRIPE);
                 float base = y - 12.5f;
@@ -240,13 +282,15 @@ public class StatementPdfRenderer {
                 x += SUM_COLS[0];
                 cell(regular, 8.5f, INK, x, SUM_COLS[1], base, title(a.type().name()) + "  " + a.currency(), false);
                 x += SUM_COLS[1];
-                cell(regular, 8.5f, INK, x, SUM_COLS[2], base, money.format(a.openingBalance()), true);
+                cell(regular, 8.5f, INK, x, SUM_COLS[2], base,
+                        st.selection() ? String.valueOf(a.lines().size()) : money.format(a.openingBalance()), true);
                 x += SUM_COLS[2];
                 cell(regular, 8.5f, a.moneyIn().signum() == 0 ? MUTED : CREDIT, x, SUM_COLS[3], base, signed(a.moneyIn(), "+"), true);
                 x += SUM_COLS[3];
                 cell(regular, 8.5f, a.moneyOut().signum() == 0 ? MUTED : DEBIT, x, SUM_COLS[4], base, signed(a.moneyOut(), "-"), true);
                 x += SUM_COLS[4];
-                cell(bold, 8.5f, INK, x, SUM_COLS[5], base, money.format(a.closingBalance()), true);
+                cell(bold, 8.5f, INK, x, SUM_COLS[5], base,
+                        st.selection() ? net(a) : money.format(a.closingBalance()), true);
                 y -= ROW_H;
             }
             hline(LEFT, RIGHT, y, RULE, 0.8f);
@@ -259,12 +303,15 @@ public class StatementPdfRenderer {
             accountHeading(a, false);
             txHeader();
 
-            // opening balance
-            ensure(ROW_H);
-            balanceRow("Opening balance", a.openingBalance(), a.currency(), false);
+            // newest first, so the table starts with where the account ended up
+            if (!st.selection()) {
+                ensure(ROW_H + 4);
+                balanceRow("Closing balance", a.closingBalance(), a.currency(), true);
+                hline(LEFT, RIGHT, y, INK, 0.8f);
+            }
 
             int i = 0;
-            for (Line line : a.lines()) {
+            for (Line line : a.lines().reversed()) {
                 if (ensure(ROW_H)) {
                     accountHeading(a, true);
                     txHeader();
@@ -293,8 +340,18 @@ public class StatementPdfRenderer {
             }
 
             ensure(ROW_H + 4);
-            hline(LEFT, RIGHT, y, INK, 0.8f);
-            balanceRow("Closing balance", a.closingBalance(), a.currency(), true);
+            if (st.selection()) {
+                // a selection's total: what the picked transactions add up to
+                hline(LEFT, RIGHT, y, INK, 0.8f);
+                float base = y - 12.5f;
+                text(bold, 8.5f, INK, LEFT + CELL_PAD, base, "Net of selected transactions");
+                textRight(bold, 9.5f, INK, RIGHT - CELL_PAD, base, net(a) + " " + a.currency());
+                y -= ROW_H;
+            } else {
+                // opening balance: what the account held before the oldest line above
+                hline(LEFT, RIGHT, y, RULE, 0.8f);
+                balanceRow("Opening balance", a.openingBalance(), a.currency(), false);
+            }
             y -= 18;
 
             outgoingsChart(a);
@@ -473,6 +530,10 @@ public class StatementPdfRenderer {
             text(font, size, color, right - width(font, size, c), baseline, c);
         }
 
+        private void logo(float x, float top, float size) throws IOException {
+            LogoPainter.draw(cs, x, top, size);
+        }
+
         private void rect(float x, float y, float w, float h, Color color) throws IOException {
             cs.setNonStrokingColor(color);
             cs.addRect(x, y, w, h);
@@ -488,6 +549,12 @@ public class StatementPdfRenderer {
         }
 
         /** "+12.00" / "-12.00", but a plain "0.00" when nothing moved. */
+        /** Money in minus money out, with its sign: "+120.00" or "-35.50". */
+        private String net(AccountSection a) {
+            BigDecimal net = a.moneyIn().subtract(a.moneyOut());
+            return net.signum() < 0 ? "-" + money.format(net.negate()) : signed(net, "+");
+        }
+
         private String signed(BigDecimal amount, String sign) {
             return amount.signum() == 0 ? money.format(amount) : sign + money.format(amount);
         }

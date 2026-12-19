@@ -49,9 +49,9 @@ class DemoDataSeederTests {
     @Test
     void demoUsersCanLogInAndSeeTheirAccounts() throws Exception {
         MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        Customer maria = customers.findByEmail(DemoDataSeeder.MARIA).orElseThrow();
+        Customer maria = customers.findByEmail(DemoDataSeeder.WALDI).orElseThrow();
 
-        MockHttpSession session = login(mvc, DemoDataSeeder.MARIA);
+        MockHttpSession session = login(mvc, DemoDataSeeder.WALDI);
         mvc.perform(get("/api/customers/{id}/accounts", maria.getId()).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)));
@@ -120,9 +120,9 @@ class DemoDataSeederTests {
     @Test
     void mariasStatementShowsTheWholeHistory() throws Exception {
         MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        Customer maria = customers.findByEmail(DemoDataSeeder.MARIA).orElseThrow();
+        Customer maria = customers.findByEmail(DemoDataSeeder.WALDI).orElseThrow();
         byte[] pdf = mvc.perform(get("/api/customers/{id}/statement", maria.getId())
-                        .session(login(mvc, DemoDataSeeder.MARIA)))
+                        .session(login(mvc, DemoDataSeeder.WALDI)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
 

@@ -3,6 +3,7 @@ package com.example.springapp.service;
 import com.example.springapp.exception.ConflictException;
 import com.example.springapp.exception.CustomerNotFoundException;
 import com.example.springapp.model.Customer;
+import com.example.springapp.model.CustomerProfile;
 import com.example.springapp.model.Role;
 import com.example.springapp.repository.CustomerRepository;
 import org.springframework.data.domain.Page;
@@ -53,7 +54,7 @@ public class CustomerService {
     }
 
     @Transactional
-    public Customer update(Long id, String firstName, String lastName, String email) {
+    public Customer update(Long id, String firstName, String lastName, String email, CustomerProfile profile) {
         Customer customer = getCustomer(id);
         String normalized = normalizeEmail(email);
         if (!customer.getEmail().equals(normalized) && customers.existsByEmail(normalized)) {
@@ -62,6 +63,7 @@ public class CustomerService {
         customer.setFirstName(firstName);
         customer.setLastName(lastName);
         customer.setEmail(normalized);
+        customer.setProfile(profile);
         return customer; // saved automatically when the transaction commits
     }
 

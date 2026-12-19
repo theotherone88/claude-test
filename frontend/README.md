@@ -1,4 +1,4 @@
-# Bank frontend
+# The Bank of Milk Snatcher Thatcher: frontend
 
 React + TypeScript + Vite, talking to the Spring app's `/api`.
 

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useLogin, useMe } from '../auth'
+import { Brand } from '../brand'
 
 export default function Login() {
   const me = useMe()
@@ -22,6 +23,7 @@ export default function Login() {
   return (
     <main className="auth">
       <form className="card" onSubmit={submit}>
+        <Brand size={40} />
         <h1>Log in</h1>
         {registered && <p className="success">Account created. Log in to continue.</p>}
         <label>

@@ -4,6 +4,7 @@ import type { components, paths } from './schema'
 export type Customer = components['schemas']['CustomerResponse']
 export type Account = components['schemas']['AccountResponse']
 export type Transaction = components['schemas']['TransactionResponse']
+export type Recipient = components['schemas']['RecipientResponse']
 
 /** The backend's RFC 9457 problem+json error body. */
 export interface Problem {

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -172,6 +173,8 @@ class SecurityApiTests {
         mvc.perform(get("/api/customers/{id}/statement", bobId).session(alice)).andExpect(status().isNotFound());
         mvc.perform(get("/api/accounts/{n}", bobAccount).session(alice)).andExpect(status().isNotFound());
         mvc.perform(get("/api/accounts/{n}/transactions", bobAccount).session(alice)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/accounts/{n}/statement", bobAccount).param("ids", "1").session(alice))
+                .andExpect(status().isNotFound());
         mvc.perform(post("/api/accounts/{n}/withdrawals", bobAccount).session(alice).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"amount":1.00}"""))
@@ -195,6 +198,38 @@ class SecurityApiTests {
         // admin-only endpoints
         mvc.perform(get("/api/customers").session(alice)).andExpect(status().isForbidden());
         mvc.perform(delete("/api/customers/{id}", bobId).session(alice).with(csrf())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void recipientsAreOtherCustomersOpenAccountsByNameOnly() throws Exception {
+        long aliceId = register("Alice", "alice@example.com");
+        long bobId = register("Bob", "bob@example.com");
+        long carolId = register("Carol", "carol@example.com");
+        MockHttpSession alice = login("alice@example.com");
+        MockHttpSession bob = login("bob@example.com");
+        MockHttpSession carol = login("carol@example.com");
+        String aliceAccount = openAccount(alice, aliceId);
+        String bobAccount = openAccount(bob, bobId);
+        String carolClosed = openAccount(carol, carolId);
+        mvc.perform(delete("/api/accounts/{n}", carolClosed).session(carol).with(csrf()))
+                .andExpect(status().isOk());
+
+        // not her own account, not Carol's closed one, not the admin (who has no accounts anyway)
+        mvc.perform(get("/api/transfers/recipients").session(alice))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].accountNumber").value(bobAccount))
+                .andExpect(jsonPath("$[0].firstName").value("Bob"))
+                .andExpect(jsonPath("$[0].lastName").value("Smith"))
+                .andExpect(jsonPath("$[0].type").value("CHECKING"))
+                .andExpect(jsonPath("$[0].currency").value("EUR"))
+                // nothing private: no email, balance, status or customer id
+                .andExpect(jsonPath("$[0].*", hasSize(5)));
+
+        mvc.perform(get("/api/transfers/recipients").session(bob))
+                .andExpect(jsonPath("$[*].accountNumber").value(contains(aliceAccount)));
+
+        mvc.perform(get("/api/transfers/recipients")).andExpect(status().isUnauthorized());
     }
 
     @Test
