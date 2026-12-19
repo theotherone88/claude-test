@@ -11,3 +11,7 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: method
     tags-sorter: alpha
+
+bankapp:
+  statement:
+    time-zone: UTC   # zone used for dates on PDF statements and for the from/to filter
