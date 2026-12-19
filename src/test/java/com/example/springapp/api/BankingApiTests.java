@@ -1,16 +1,21 @@
 package com.example.springapp.api;
 
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -18,12 +23,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** Runs as an admin, so these tests exercise the banking rules; access rules are in SecurityApiTests. */
 @SpringBootTest
-@AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN")
 @Transactional // each test is rolled back afterwards
 class BankingApiTests {
 
-    @Autowired MockMvc mvc;
+    @Autowired WebApplicationContext context;
+    MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(csrf())) // every request carries a valid CSRF token
+                .build();
+    }
 
     @Test
     void customerCrud() throws Exception {
@@ -50,19 +65,20 @@ class BankingApiTests {
     @Test
     void duplicateEmailIsConflict() throws Exception {
         createCustomer("Alice", "alice@example.com");
-        mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(customerJson("Other", "alice@example.com")))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void invalidBodyListsFieldErrors() throws Exception {
-        mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"firstName":"","lastName":"Smith","email":"not-an-email"}"""))
+                                {"firstName":"","lastName":"Smith","email":"not-an-email","password":"short"}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.firstName").exists())
-                .andExpect(jsonPath("$.errors.email").exists());
+                .andExpect(jsonPath("$.errors.email").exists())
+                .andExpect(jsonPath("$.errors.password").exists());
     }
 
     @Test
@@ -128,7 +144,7 @@ class BankingApiTests {
     // ---- helpers ----
 
     private long createCustomer(String firstName, String email) throws Exception {
-        String body = mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
+        String body = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(customerJson(firstName, email)))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
@@ -148,7 +164,8 @@ class BankingApiTests {
 
     private static String customerJson(String firstName, String email) {
         return """
-                {"firstName":"%s","lastName":"Smith","email":"%s"}""".formatted(firstName, email);
+                {"firstName":"%s","lastName":"Smith","email":"%s","password":"correct-horse-battery"}"""
+                .formatted(firstName, email);
     }
 
     private static String transferJson(String from, String to, String amount) {

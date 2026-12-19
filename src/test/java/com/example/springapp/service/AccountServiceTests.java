@@ -30,8 +30,8 @@ class AccountServiceTests {
 
     @BeforeEach
     void setUp() {
-        Customer a = customerService.register("Alice", "Smith", "alice@example.com");
-        Customer b = customerService.register("Bob", "Jones", "bob@example.com");
+        Customer a = customerService.register("Alice", "Smith", "alice@example.com", "correct-horse-battery");
+        Customer b = customerService.register("Bob", "Jones", "bob@example.com", "correct-horse-battery");
         alice = accountService.openAccount(a.getId(), AccountType.CHECKING, "EUR");
         bob = accountService.openAccount(b.getId(), AccountType.CHECKING, "EUR");
         accountService.deposit(alice.getAccountNumber(), new BigDecimal("100.00"), "Initial deposit");

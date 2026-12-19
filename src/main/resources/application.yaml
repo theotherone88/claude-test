@@ -6,12 +6,26 @@ spring:
       pageable:
         max-page-size: 100   # stop clients from requesting huge pages
 
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${BANKAPP_SECURE_COOKIES:false}   # set true when served over HTTPS
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+    csrf:
+      enabled: true   # Swagger UI copies the XSRF-TOKEN cookie into the X-XSRF-TOKEN header
     operations-sorter: method
     tags-sorter: alpha
 
 bankapp:
   statement:
     time-zone: UTC   # zone used for dates on PDF statements and for the from/to filter
+  admin:            # first admin, created at startup if both are set (env: BANKAPP_ADMIN_EMAIL / BANKAPP_ADMIN_PASSWORD)
+    email: ${BANKAPP_ADMIN_EMAIL:}
+    password: ${BANKAPP_ADMIN_PASSWORD:}

@@ -3,6 +3,8 @@ package com.example.springapp.model;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,8 +31,17 @@ public class Customer {
     @Column(nullable = false, length = 100)
     private String lastName;
 
+    /** Also the login name; always stored lower-case. */
     @Column(nullable = false, unique = true)
     private String email;
+
+    /** Encoded with the app's PasswordEncoder (BCrypt); the plain password is never stored. */
+    @Column(nullable = false, length = 100)
+    private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role = Role.CUSTOMER;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -42,10 +53,12 @@ public class Customer {
         // required by JPA
     }
 
-    public Customer(String firstName, String lastName, String email) {
+    public Customer(String firstName, String lastName, String email, String passwordHash, Role role) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
+        this.passwordHash = passwordHash;
+        this.role = role;
     }
 
     @PrePersist
@@ -66,6 +79,8 @@ public class Customer {
     public String getEmail() { return email; }
     public Instant getCreatedAt() { return createdAt; }
     public List<Account> getAccounts() { return Collections.unmodifiableList(accounts); }
+    public String getPasswordHash() { return passwordHash; }
+    public Role getRole() { return role; }
 
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
