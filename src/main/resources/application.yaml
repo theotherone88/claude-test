@@ -24,6 +24,10 @@ springdoc:
     tags-sorter: alpha
 
 bankapp:
+  demo-data:
+    # demo customers, accounts and 3 months of history on an empty database (logins: see DemoDataSeeder).
+    # Turn off (BANKAPP_DEMO_DATA=false) wherever the database is not throw-away.
+    enabled: ${BANKAPP_DEMO_DATA:true}
   statement:
     time-zone: UTC   # zone used for dates on PDF statements and for the from/to filter
   admin:            # first admin, created at startup if both are set (env: BANKAPP_ADMIN_EMAIL / BANKAPP_ADMIN_PASSWORD)
