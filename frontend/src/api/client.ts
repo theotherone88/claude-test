@@ -9,6 +9,7 @@ export type Payee = components['schemas']['PayeeResponse']
 export type TransferLimit = components['schemas']['TransferLimitResponse']
 export type Document = components['schemas']['DocumentResponse']
 export type DocumentCategory = Document['category']
+export type Insights = components['schemas']['Insights']
 
 /** The backend's RFC 9457 problem+json error body. */
 export interface Problem {

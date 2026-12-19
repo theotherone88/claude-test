@@ -1,13 +1,15 @@
 import { Badge, Box, NavLink, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import type { ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import {
   CalendarIcon, CardIcon, CollapseIcon, HelpIcon, InsightsIcon, MessagesIcon, OverviewIcon, SavingsIcon, SettingsIcon,
 } from './icons'
 
-type Item = { label: string; icon: ReactNode }
+/** An item with {@code to} is a real page; the rest are placeholders. */
+type Item = { label: string; icon: ReactNode; to?: string }
 
-/** Placeholder sections: nothing behind them yet, so they are marked "soon" and go nowhere. */
+/** Items without a page behind them yet are marked "soon" and go nowhere. */
 const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Banking',
@@ -16,7 +18,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: 'Cards', icon: <CardIcon /> },
       { label: 'Savings goals', icon: <SavingsIcon /> },
       { label: 'Scheduled payments', icon: <CalendarIcon /> },
-      { label: 'Insights', icon: <InsightsIcon /> },
+      { label: 'Insights', icon: <InsightsIcon />, to: '/insights' },
     ],
   },
   {
@@ -37,6 +39,7 @@ const WIDTH = { open: 230, collapsed: 60 }
  */
 export function Sidebar() {
   const [collapsed, setCollapsed] = useLocalStorage({ key: 'sidebar-collapsed', defaultValue: false })
+  const { pathname } = useLocation()
 
   return (
     <Box component="nav" aria-label="Sidebar" id="sidebar" w={collapsed ? WIDTH.collapsed : WIDTH.open}
@@ -63,7 +66,15 @@ export function Sidebar() {
             {!collapsed && (
               <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" mb={4}>{group.title}</Text>
             )}
-            {group.items.map((item) => (
+            {group.items.map((item) => item.to ? (
+              <Tooltip key={item.label} label={item.label} position="right" withArrow disabled={!collapsed}>
+                <NavLink component={Link} to={item.to} label={collapsed ? undefined : item.label} leftSection={item.icon}
+                         aria-label={collapsed ? item.label : undefined}
+                         active={pathname === item.to} aria-current={pathname === item.to ? 'page' : undefined}
+                         styles={{ root: { borderRadius: 8, justifyContent: collapsed ? 'center' : undefined },
+                                   section: collapsed ? { marginInlineEnd: 0 } : undefined }} />
+              </Tooltip>
+            ) : (
               <Tooltip key={item.label} label={`${item.label} (coming soon)`} position="right" withArrow disabled={!collapsed}>
                 <NavLink href="#" label={collapsed ? undefined : item.label} leftSection={item.icon}
                          aria-label={collapsed ? item.label : undefined}

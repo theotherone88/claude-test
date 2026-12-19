@@ -29,6 +29,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             order by t.createdAt asc, t.id asc""")
     List<Transaction> findStatementLines(Long accountId, Instant from, Instant to);
 
+    /**
+     * Entries of the given accounts in [from, to), oldest first, with the other side of transfers and its
+     * owner loaded: the raw material for the insights page.
+     */
+    @Query("""
+            select t from Transaction t
+            left join fetch t.counterparty c left join fetch c.owner
+            where t.account.id in :accountIds and t.createdAt >= :from and t.createdAt < :to
+            order by t.createdAt asc, t.id asc""")
+    List<Transaction> findForInsights(Collection<Long> accountIds, Instant from, Instant to);
+
     /** The given entries of one account, oldest first; ids of other accounts are simply not found. */
     List<Transaction> findByAccountIdAndIdInOrderByCreatedAtAscIdAsc(Long accountId, Collection<Long> ids);
 

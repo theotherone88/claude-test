@@ -291,6 +291,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Money in and out per month, balance history and top payees
+         * @description Covers the last `months` calendar months, this one included, in one currency. Transfers between the customer's own accounts are not counted as money in, money out or payees.
+         */
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{id}/content": {
         parameters: {
             query?: never;
@@ -356,7 +376,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete: operations["close"];
@@ -633,6 +653,43 @@ export interface components {
             occupation: string;
             /** Format: date-time */
             registeredAt: string;
+        };
+        BalancePoint: {
+            /** Format: date */
+            date: string;
+            balance: number;
+        };
+        BalanceSeries: {
+            accountNumber: string;
+            /** @enum {string} */
+            type: "CHECKING" | "SAVINGS";
+            open: boolean;
+            points: components["schemas"]["BalancePoint"][];
+        };
+        Insights: {
+            currency: string;
+            currencies: string[];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            months: components["schemas"]["MonthFlow"][];
+            balances: components["schemas"]["BalanceSeries"][];
+            topPayees: components["schemas"]["TopPayee"][];
+        };
+        MonthFlow: {
+            month: string;
+            moneyIn: number;
+            moneyOut: number;
+            net: number;
+        };
+        TopPayee: {
+            accountNumber: string;
+            name: string;
+            saved: boolean;
+            total: number;
+            /** Format: int32 */
+            count: number;
         };
         PageResponseCustomerResponse: {
             content: components["schemas"]["CustomerResponse"][];
@@ -1240,6 +1297,31 @@ export interface operations {
             };
         };
     };
+    get_2: {
+        parameters: {
+            query?: {
+                /** @description Calendar months to cover, 1 to 24 */
+                months?: number;
+                /** @description ISO 4217 code; defaults to the currency most of the customer's accounts use */
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insights"];
+                };
+            };
+        };
+    };
     content: {
         parameters: {
             query?: {
@@ -1339,7 +1421,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
